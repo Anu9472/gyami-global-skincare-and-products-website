@@ -12,8 +12,8 @@
   z-index: 2;
   top: clamp(112px, 13vh, 140px);
   right: clamp(24px, 6vw, 110px);
-  --spot-size: clamp(380px, 36vw, 540px);
-  width: var(--spot-size);
+  --arch-w: clamp(280px, 26vw, 380px);
+  width: calc(var(--arch-w) + 120px);
   margin: 0;
   display: flex;
   flex-direction: column;
@@ -27,53 +27,53 @@
 
 .ritual-spotlight__stage {
   position: relative;
-  width: var(--spot-size);
-  height: var(--spot-size);
+  width: var(--arch-w);
+  height: calc(var(--arch-w) * 1.34);
   flex: none;
-  display: grid;
-  place-items: center;
 }
 .ritual-spotlight__light {
   position: absolute;
-  inset: -22%;
+  inset: -26% -58%;
   border-radius: 50%;
-  background: radial-gradient(closest-side, var(--spot-core) 0%, var(--spot-mid) 42%, var(--spot-edge) 68%, transparent 100%);
+  background: radial-gradient(closest-side, var(--spot-core) 0%, var(--spot-mid) 40%, var(--spot-edge) 68%, transparent 100%);
   filter: blur(6px);
-  transition: background .5s ease;
 }
 .ritual-spotlight__ring {
   position: absolute;
-  inset: 3%;
+  inset: -16px;
   border: 1px solid var(--spot-ring);
-  border-radius: 50%;
-  box-shadow: 0 0 0 14px rgba(255, 246, 226, .06), 0 0 60px rgba(255, 228, 170, .18);
+  border-radius: 999px 999px 44px 44px;
+  box-shadow: 0 0 60px rgba(255, 228, 170, .2);
 }
 .ritual-spotlight__ring::after {
   content: "";
   position: absolute;
-  inset: -7%;
-  border: 1px solid rgba(255, 255, 255, .16);
-  border-radius: 50%;
+  inset: -16px;
+  border: 1px solid rgba(255, 255, 255, .22);
+  border-radius: 999px 999px 56px 56px;
 }
 .ritual-spotlight__photo {
   position: relative;
   z-index: 1;
-  width: calc(var(--spot-size) * .86) !important;
-  height: calc(var(--spot-size) * .86) !important;
+  display: block;
+  width: 100% !important;
+  height: 100% !important;
   max-width: none;
   object-fit: cover;
-  object-position: center 40%;
-  border-radius: 50%;
-  -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
-  mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
-  filter: saturate(1.04) contrast(1.02);
+  object-position: center;
+  border-radius: 999px 999px 32px 32px;
+  box-shadow: 0 30px 70px rgba(60, 14, 68, .22);
+  /* Only the outermost few pixels soften, so the pack and its ingredients stay crisp. */
+  -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
+  mask-composite: intersect;
   animation: ritualSpotlightIn .7s cubic-bezier(.22, 1, .36, 1) both;
 }
-.ritual-spotlight--citrus .ritual-spotlight__photo { object-position: center 44%; }
 .ritual-spotlight__tag {
   position: relative;
   z-index: 2;
-  margin-top: 6px;
+  margin-top: 30px;
   display: grid;
   justify-items: center;
   gap: 4px;
@@ -88,6 +88,41 @@
 }
 .ritual-spotlight__tag small { color: var(--spot-accent); font-size: .6rem; font-weight: 850; letter-spacing: .2em; text-transform: uppercase; }
 .ritual-spotlight__tag strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 600; letter-spacing: .01em; }
+
+/* Natural ingredients, named plainly under the product. */
+.ritual-spotlight__ingredients {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ritual-spotlight__ingredients li,
+.mobile-ritual__ingredients li {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 12px;
+  border: 1px solid rgba(74, 28, 77, .1);
+  border-radius: 999px;
+  color: #4a2c4e;
+  background: rgba(255, 255, 255, .7);
+  font-size: .74rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.ritual-spotlight__ingredients li::before,
+.mobile-ritual__ingredients li::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--spot-accent);
+}
 
 @keyframes ritualSpotlightIn {
   from { opacity: 0; transform: scale(.94); }
@@ -122,7 +157,7 @@
 }
 
 @media (min-width: 761px) and (max-width: 1100px) {
-  .ritual-spotlight { --spot-size: clamp(300px, 36vw, 400px); right: 3vw; }
+  .ritual-spotlight { --arch-w: clamp(240px, 28vw, 300px); right: 3vw; }
   .ritual-hero--product-slide .ritual-hero__copy { width: min(56%, 560px); }
   .ritual-hero--product-slide .ritual-hero__copy h1 { font-size: clamp(3rem, 6vw, 4.4rem); }
 }
@@ -148,9 +183,9 @@
   .mobile-ritual__visual--haldi { --spot-core: rgba(255, 242, 210, .97); --spot-mid: rgba(244, 214, 160, .62); }
   .mobile-ritual__visual--spotlight .mobile-ritual__light {
     position: absolute;
-    top: -10%;
+    top: -8%;
     left: 50%;
-    width: 125%;
+    width: 140%;
     aspect-ratio: 1;
     border-radius: 50%;
     background: radial-gradient(closest-side, var(--spot-core) 0%, var(--spot-mid) 45%, transparent 100%);
@@ -159,32 +194,45 @@
   }
   .mobile-ritual__visual--spotlight .mobile-ritual__ring {
     position: absolute;
-    top: calc(min(84vw, 340px) * .02);
+    top: 6px;
     left: 50%;
-    width: min(84vw, 340px);
-    aspect-ratio: 1;
+    width: calc(min(68vw, 270px) + 24px);
+    height: calc(min(68vw, 270px) * 1.34 + 24px);
     border: 1px solid var(--spot-ring);
-    border-radius: 50%;
+    border-radius: 999px 999px 38px 38px;
     transform: translateX(-50%);
     pointer-events: none;
   }
   .mobile-ritual__visual--spotlight img {
     position: relative;
-    width: min(80vw, 324px);
-    height: auto;
-    aspect-ratio: 1;
-    margin-top: calc(min(84vw, 340px) * .02 + min(84vw, 340px) * .5 - min(80vw, 324px) * .5);
+    width: min(68vw, 270px);
+    height: calc(min(68vw, 270px) * 1.34);
+    margin-top: 18px;
     object-fit: cover;
-    object-position: center 40%;
-    border-radius: 50%;
-    -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
-    mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
+    object-position: center;
+    border-radius: 999px 999px 28px 28px;
+    box-shadow: 0 22px 50px rgba(60, 14, 68, .2);
+    -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
+    mask-composite: intersect;
     animation: ritualSpotlightIn .6s cubic-bezier(.22, 1, .36, 1) both;
   }
+  .mobile-ritual__ingredients {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 6px;
+    margin: 10px 0 0;
+    padding: 0 8px;
+    list-style: none;
+  }
+  .mobile-ritual__ingredients li { padding: 5px 10px; font-size: 10px; }
   .mobile-ritual__visual--spotlight .mobile-ritual__caption {
     position: relative;
     inset: auto;
-    margin-top: 14px;
+    margin-top: 22px;
     display: grid;
     justify-items: center;
     gap: 3px;
