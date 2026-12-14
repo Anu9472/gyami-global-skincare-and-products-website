@@ -86,7 +86,7 @@
 .float-stage__ingredient { --flip: 1; }
 .float-stage__ingredient--charcoal-pieces { right: 12%; bottom: 9%; width: 38%; }
 .float-stage__ingredient--saffron-petal { right: 25%; bottom: 10%; width: 17%; }
-.float-stage__ingredient--turmeric-bowl { width: 30%; }
+.float-stage__ingredient--turmeric-bowl { right: 19%; bottom: 9%; width: 31%; }
 
 @keyframes ingredient-enter {
   from { opacity: 0; transform: translateY(18px) scaleX(var(--flip)) scale(.92); }
@@ -157,7 +157,9 @@
   .float-stage--mobile .float-stage__ring { width: 64%; }
   .float-stage--mobile .float-stage__shadow { bottom: 5%; width: 40%; height: 20px; }
   .float-stage--mobile .float-stage__bottle { height: 86%; max-width: 74%; }
-  .float-stage--mobile .float-stage__note { top: 2%; right: -6px; gap: 8px; padding: 5px 12px 5px 5px; }
+  /* Below the bottle on phones so the pump is never covered. */
+  .float-stage--mobile { margin-bottom: 40px; }
+  .float-stage--mobile .float-stage__note { top: auto; right: auto; bottom: -34px; left: 50%; transform: translateX(-50%); gap: 8px; padding: 5px 14px 5px 5px; }
   .float-stage--mobile .float-stage__note img { width: 40px; height: 40px; border-width: 2px; }
   .float-stage--mobile .float-stage__note small { font-size: .5rem; }
   .float-stage--mobile .float-stage__note strong { font-size: .76rem; }
