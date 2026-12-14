@@ -36,7 +36,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { api, assetUrl, money, type Page } from "./api";
+import { api, assetUrl, isDemoMode, money, type Page } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
@@ -159,7 +159,7 @@ function Layout() {
             <Menu />
           </button>
           <div>
-            <small>SECURE ADMIN SESSION</small>
+            <small>{isDemoMode ? "DEMO MODE · TEST DATA, CHANGES ARE NOT SAVED" : "SECURE ADMIN SESSION"}</small>
             <strong>{session?.user.email ?? "Administrator"}</strong>
           </div>
         </header>
@@ -242,7 +242,7 @@ function Login() {
           />
         </label>
         {error && <span className="form-error">{error}</span>}
-        {import.meta.env.DEV && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
+        {(import.meta.env.DEV || isDemoMode) && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
         <button className="primary">Sign in securely</button>
       </form>
     </div>
