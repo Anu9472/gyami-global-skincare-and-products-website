@@ -2,6 +2,7 @@ import {
   ArrowLeft,
   BadgeCheck,
   Check,
+  ChevronLeft,
   ChevronRight,
   ImageOff,
   Maximize2,
@@ -15,6 +16,8 @@ import {
   X,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import type { CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { getErrorMessage } from '../api/errors';
 import { marketplaceApi } from '../api';
@@ -66,6 +69,7 @@ export function ProductDetailsPage() {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [lightboxOpen, setLightboxOpen] = useState(false);
+  const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
   const [reportedReview, setReportedReview] = useState<string | null>(null);
 
@@ -77,10 +81,15 @@ export function ProductDetailsPage() {
 
   useEffect(() => {
     if (!lightboxOpen) return undefined;
-    const close = (event: KeyboardEvent) => event.key === 'Escape' && setLightboxOpen(false);
-    document.addEventListener('keydown', close);
-    return () => document.removeEventListener('keydown', close);
-  }, [lightboxOpen]);
+    const total = productQuery.data?.images.filter(Boolean).length ?? 0;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setLightboxOpen(false);
+      if (total > 1 && event.key === 'ArrowRight') setActiveImage((index) => (index + 1) % total);
+      if (total > 1 && event.key === 'ArrowLeft') setActiveImage((index) => (index - 1 + total) % total);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [lightboxOpen, productQuery.data]);
 
   const relatedProducts = useMemo(
     () => (relatedQuery.data?.items ?? []).filter((item) => item.id !== product?.id).slice(0, 4),
@@ -102,6 +111,7 @@ export function ProductDetailsPage() {
 
   const images = product.images.filter(Boolean);
   const currentImage = images[activeImage];
+  const showImage = (step: number) => setActiveImage((index) => (index + step + images.length) % images.length);
   const outOfStock = product.stockStatus === 'OUT_OF_STOCK' || product.availableQuantity < 1;
   const discount = discountPercentage(product.price, product.mrp);
   const selectedTotal = { ...product.price, amount: product.price.amount * quantity };
@@ -139,20 +149,51 @@ export function ProductDetailsPage() {
       </nav>
 
       <article className="product-detail">
-        <section className="gallery" aria-label="Product images">
-          <button className={`gallery-main gallery-main--${product.slug}`} type="button" onClick={() => currentImage && setLightboxOpen(true)} disabled={!currentImage} aria-label="Open product image viewer">
-            <ProductImage src={currentImage} alt={product.name} />
-            {currentImage && <span className="gallery-zoom"><Maximize2 /> View larger</span>}
-          </button>
+        <section className={`gallery${images.length > 1 ? ' gallery--multi' : ''}`} aria-label="Product images">
           {images.length > 1 && (
-            <div className="thumbnails">
+            <div className="thumbnails" role="tablist" aria-label="Choose a product image" aria-orientation="vertical">
               {images.map((image, index) => (
-                <button key={`${image}-${index}`} className={index === activeImage ? 'active' : ''} type="button" onClick={() => setActiveImage(index)} aria-label={`Show product image ${index + 1}`} aria-pressed={index === activeImage}>
-                  <ProductImage src={image} alt={`${product.name} thumbnail ${index + 1}`} />
+                <button
+                  key={`${image}-${index}`}
+                  className={index === activeImage ? 'active' : ''}
+                  type="button"
+                  role="tab"
+                  onClick={() => setActiveImage(index)}
+                  onMouseEnter={() => setActiveImage(index)}
+                  onFocus={() => setActiveImage(index)}
+                  aria-label={`Show product image ${index + 1} of ${images.length}`}
+                  aria-selected={index === activeImage}
+                >
+                  <ProductImage src={image} alt="" />
                 </button>
               ))}
             </div>
           )}
+          <div className="gallery-stage">
+            <button
+              className={`gallery-main gallery-main--${product.slug}${zoom ? ' is-zoomed' : ''}`}
+              type="button"
+              onClick={() => currentImage && setLightboxOpen(true)}
+              onMouseMove={(event) => {
+                const box = event.currentTarget.getBoundingClientRect();
+                setZoom({ x: ((event.clientX - box.left) / box.width) * 100, y: ((event.clientY - box.top) / box.height) * 100 });
+              }}
+              onMouseLeave={() => setZoom(null)}
+              disabled={!currentImage}
+              aria-label="Open product image viewer"
+              style={zoom ? { '--zoom-x': `${zoom.x}%`, '--zoom-y': `${zoom.y}%` } as CSSProperties : undefined}
+            >
+              <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, image ${activeImage + 1} of ${images.length || 1}`} />
+              {currentImage && <span className="gallery-zoom"><Maximize2 /> <span>Hover to zoom, click to enlarge</span></span>}
+            </button>
+            {images.length > 1 && (
+              <>
+                <button className="gallery-nav gallery-nav--prev" type="button" onClick={() => showImage(-1)} aria-label="Previous image"><ChevronLeft /></button>
+                <button className="gallery-nav gallery-nav--next" type="button" onClick={() => showImage(1)} aria-label="Next image"><ChevronRight /></button>
+                <span className="gallery-count" aria-hidden="true">{activeImage + 1} / {images.length}</span>
+              </>
+            )}
+          </div>
         </section>
 
         <section className="product-info">
@@ -254,11 +295,23 @@ export function ProductDetailsPage() {
         <section className="pdp-related"><div className="section-heading"><div><p className="eyebrow">More to explore</p><h2>Related products</h2></div><Link to={`/products?category=${encodeURIComponent(product.categoryId)}`}>View category <ChevronRight /></Link></div>{relatedQuery.isLoading ? <div className="pdp-related-loading" aria-label="Loading related products" aria-busy="true">{Array.from({ length: 4 }, (_, index) => <span key={index} />)}</div> : <ProductGrid products={relatedProducts} />}</section>
       ) : null}
 
-      {lightboxOpen && (
+      {lightboxOpen && createPortal(
         <div className="pdp-lightbox" role="dialog" aria-modal="true" aria-label={`${product.name} image viewer`} onClick={() => setLightboxOpen(false)}>
-          <button type="button" aria-label="Close image viewer" onClick={() => setLightboxOpen(false)}><X /></button>
-          <ProductImage src={currentImage} alt={`${product.name} enlarged`} className="pdp-lightbox__image" />
-        </div>
+          <button className="pdp-lightbox__close" type="button" aria-label="Close image viewer" onClick={() => setLightboxOpen(false)}><X /></button>
+          {images.length > 1 && <button className="pdp-lightbox__nav pdp-lightbox__nav--prev" type="button" aria-label="Previous image" onClick={(event) => { event.stopPropagation(); showImage(-1); }}><ChevronLeft /></button>}
+          <div className="pdp-lightbox__frame" onClick={(event) => event.stopPropagation()}>
+            <ProductImage key={currentImage} src={currentImage} alt={`${product.name} enlarged, image ${activeImage + 1} of ${images.length}`} className="pdp-lightbox__image" />
+            {images.length > 1 && (
+              <div className="pdp-lightbox__thumbs">
+                {images.map((image, index) => (
+                  <button key={`${image}-lb-${index}`} type="button" className={index === activeImage ? 'active' : ''} onClick={() => setActiveImage(index)} aria-label={`Show image ${index + 1}`}><img src={image} alt="" /></button>
+                ))}
+              </div>
+            )}
+          </div>
+          {images.length > 1 && <button className="pdp-lightbox__nav pdp-lightbox__nav--next" type="button" aria-label="Next image" onClick={(event) => { event.stopPropagation(); showImage(1); }}><ChevronRight /></button>}
+        </div>,
+        document.body,
       )}
     </main>
   );
