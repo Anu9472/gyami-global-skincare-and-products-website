@@ -3106,7 +3106,6 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 @media (max-width: 640px) { .gyami-collection, .gyami-philosophy.gyami-philosophy--v2, .gyami-manifesto.gyami-manifesto--compact { padding-block: 36px; } }
 
 /* Collection fills the page container: no narrow inner grid, no empty band on top */
-.shell { width: min(1280px, calc(100% - 48px)); }
 .gyami-collection { padding-block: clamp(36px, 3.6vw, 52px); }
 .gyami-collection .gyami-section-heading { gap: 40px; margin-bottom: 26px; }
 .gyami-collection .gyami-section-heading h2 { font-size: clamp(2.2rem, 3.2vw, 3.2rem); line-height: 1.04; }
@@ -3117,3 +3116,23 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .gyami-collection .gyami-product-card .gyami-product-image { aspect-ratio: 4 / 5; }
 .gyami-collection .gyami-product-card .gyami-product-image img { object-position: center top; }
 .gyami-collection .gyami-collection-action { margin-top: 28px; }
+
+/* Collection: smaller cards, 4 per row on large screens so a full row fits a laptop screen */
+.gyami-collection .gyami-section-heading h2 { font-size: clamp(1.9rem, 2.6vw, 2.6rem); }
+.gyami-collection .gyami-product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: 16px; row-gap: 18px; }
+@media (min-width: 800px) { .gyami-collection .gyami-product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+@media (min-width: 1100px) { .gyami-collection .gyami-product-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 18px; row-gap: 20px; } }
+.gyami-collection .gyami-product-card { border-radius: 20px; }
+.gyami-collection .gyami-product-card .gyami-product-image { aspect-ratio: 1 / 1; border-radius: 20px 20px 0 0; }
+.gyami-collection .gyami-product-card .gyami-product-image img { object-fit: cover; object-position: center 20%; }
+.gyami-collection .gyami-product-card .gyami-product-image--detergent img { object-fit: contain; }
+.gyami-collection .gyami-product-card .gyami-product-info { padding: 12px 14px 14px; }
+.gyami-collection .gyami-product-card .gyami-product-info h3 { font-size: .98rem; }
+.gyami-collection .gyami-product-card .gyami-product-info small, .gyami-collection .gyami-product-card .gyami-product-info span { font-size: .62rem; }
+/* Whole bottle visible (pump included) and the short last row centred */
+.gyami-collection .gyami-product-card .gyami-product-image { aspect-ratio: 4 / 5; }
+.gyami-collection .gyami-product-card .gyami-product-image img { object-position: center top; }
+@media (min-width: 1100px) {
+  .gyami-collection .gyami-product-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 18px; }
+  .gyami-collection .gyami-product-grid > * { flex: 0 0 calc((100% - 54px) / 4); min-width: 0; }
+}
