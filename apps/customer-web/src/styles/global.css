@@ -2925,3 +2925,31 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
 @media (prefers-reduced-motion: reduce) {
   .philo-stage__card, .philo-stage__halo, .philo-stage__card::after, .philo-stage__seal { animation: none; }
 }
+
+/* Hero headline (Dec 2026): roomier letter and line spacing, with the end
+   of the line set in gold italics. Applies to every slide's text; the
+   slide images are unchanged. */
+html body .ritual-hero .ritual-hero__copy h1,
+html body .ritual-hero.ritual-hero--product-slide .ritual-hero__copy h1 { max-width: 640px; font-size: clamp(2.7rem, 4.3vw, 4.5rem); font-weight: 500; line-height: 1.12; letter-spacing: .002em; word-spacing: .05em; }
+html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacing: .004em; word-spacing: .04em; }
+.hero-accent { display: block; margin-top: .06em; color: transparent; background: linear-gradient(100deg, #8a5a12, #c8922f 40%, #e2b55c 60%, #a86f1c); background-clip: text; -webkit-background-clip: text; font-style: italic; font-weight: 500; letter-spacing: .01em; }
+.mobile-ritual .hero-accent { display: inline; }
+@media (max-width: 760px) {
+  html body .ritual-hero .ritual-hero__copy h1,
+  html body .ritual-hero.ritual-hero--product-slide .ritual-hero__copy h1 { max-width: none; font-size: clamp(2.1rem, 9.5vw, 2.7rem); line-height: 1.12; }
+}
+
+/* Home collection grid (Dec 2026): clean separate tiles. Every photo sits
+   in a 3:4 frame that matches the product photos, so there are no dark side
+   bars or cropping; no 3D tilt while the cards appear; more room between rows. */
+.gyami-product-grid { perspective: none; column-gap: 22px; row-gap: 34px; }
+.gyami-product-card:hover { transform: translateY(-6px); }
+.home-reveal--cards .gyami-product-card { transform: translate3d(0, 28px, 0); }
+.gyami-product-card .gyami-product-image,
+.gyami-product-card .gyami-product-image--portrait,
+.gyami-product-card .gyami-product-image--combo,
+.gyami-product-card .gyami-product-image--detergent { aspect-ratio: 3 / 4; border-radius: 27px 27px 0 0; background: linear-gradient(160deg, #f6eef8, #ecdff0); box-shadow: none; }
+.gyami-product-card .gyami-product-image img { width: 100%; height: 100%; padding: 0; object-fit: cover; object-position: center; transform: none; }
+.gyami-product-card .gyami-product-image--detergent img { object-fit: contain; }
+.gyami-product-card:hover .gyami-product-image img { transform: scale(1.03); }
+.gyami-product-card .gyami-product-info { min-height: 0; padding: 16px 20px 18px; }

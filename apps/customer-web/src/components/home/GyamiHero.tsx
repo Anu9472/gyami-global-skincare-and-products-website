@@ -35,6 +35,16 @@ function IngredientNote({ ritual, className }: { ritual: Ritual; className: stri
   return <span className={className} key={ritual.tone}><img src={ritual.ingredient.image} alt="" width="120" height="120" decoding="async" /><span><small>Key ingredient</small><strong>{ritual.ingredient.name}</strong><em>{ritual.ingredient.note}</em></span></span>;
 }
 
+/** Sets the end of the headline (the second sentence, or the last two words) in gold italics. */
+function HeroPromise({ text }: { text: string }) {
+  const sentence = text.indexOf('. ');
+  const words = text.split(' ');
+  const [lead, accent] = sentence > 0
+    ? [text.slice(0, sentence + 1), text.slice(sentence + 2)]
+    : [words.slice(0, -2).join(' '), words.slice(-2).join(' ')];
+  return <>{lead} <em className="hero-accent">{accent}</em></>;
+}
+
 export function GyamiHero() {
   const [activeSlide, setActiveSlide] = useState(0);
   const totalSlides = visualSlides.length;
@@ -54,7 +64,7 @@ export function GyamiHero() {
       <div className="mobile-ritual__heading" key={heroCopy.tone}>
         <span className="mobile-ritual__badge">GYAMI skincare</span>
         <p className="mobile-ritual__eyebrow">{heroCopy.eyebrow}</p>
-        <h1 id="mobile-ritual-title">{heroCopy.promise}</h1>
+        <h1 id="mobile-ritual-title"><HeroPromise text={heroCopy.promise} /></h1>
         <span className="mobile-ritual__rule" aria-hidden="true" />
         <p className="mobile-ritual__description">{heroCopy.description}</p>
       </div>
@@ -77,7 +87,7 @@ export function GyamiHero() {
         <div className="ritual-hero__copy" key={heroCopy.tone}>
           <p className="ritual-hero__edition"><span>GYAMI skincare</span><i />Made for your daily ritual</p>
           <p className="ritual-hero__eyebrow">{heroCopy.eyebrow}</p>
-          <h1 id="ritual-hero-title">{heroCopy.promise}</h1>
+          <h1 id="ritual-hero-title"><HeroPromise text={heroCopy.promise} /></h1>
           <p className="ritual-hero__description">{heroCopy.description}</p>
           <ul className="ritual-hero__benefits" aria-label={`${heroCopy.name} benefits`}>
             <li><Sparkles aria-hidden="true" />{heroCopy.benefits[0]}</li><li><Droplets aria-hidden="true" />{heroCopy.benefits[1]}</li><li><Leaf aria-hidden="true" />{heroCopy.benefits[2]}</li>
