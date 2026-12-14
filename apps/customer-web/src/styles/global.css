@@ -2789,3 +2789,26 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
   .catalogue-controls label::before { padding-right: 9px; }
   .catalogue-controls label select { text-overflow: ellipsis; }
 }
+
+/* Product page: a more compact desktop layout so photo, price and Add to cart
+   fit on a typical laptop screen without scrolling. */
+@media (min-width: 900px) {
+  .pdp-page { padding-top: 18px; }
+  .product-detail { grid-template-columns: minmax(0, .82fr) minmax(400px, 1.18fr); gap: clamp(24px, 2.6vw, 40px); padding: 20px 24px; border-radius: 24px; }
+  .gallery-main { width: fit-content; max-width: 100%; }
+  .gallery-main > img, .gallery-main--gold-kesar-facewash > img { width: auto; max-width: 100%; height: min(540px, calc(100vh - 250px)); min-height: 380px; }
+  .product-info { padding-top: 2px; }
+  .pdp-labels { margin-bottom: 8px; }
+  .pdp-verification { margin-bottom: 10px; padding: 6px 10px; }
+  .product-info h1 { max-width: none; margin-bottom: 8px; font-size: clamp(1.75rem, 2.2vw, 2.3rem); line-height: 1.08; letter-spacing: -.02em; }
+  .detail-description { font-size: .9rem; line-height: 1.6; }
+  .detail-description--summary { margin-bottom: 12px; }
+  .pdp-price-box { padding: 10px 0; }
+  .detail-price strong { font-size: 1.6rem; }
+  .stock-status { margin-top: 10px; }
+  .pdp-key-facts { margin: 12px 0; }
+  .pdp-key-facts > div { padding: 9px 12px; }
+  .purchase-panel { padding: 14px 16px; }
+  .purchase-panel--primary { margin-top: 12px; }
+  .purchase-panel__top { margin-bottom: 10px; }
+}
