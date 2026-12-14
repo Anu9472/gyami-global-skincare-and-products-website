@@ -11,6 +11,9 @@ export function Header() {
   const navigate = useNavigate();
   const location = useLocation();
   const isHome = location.pathname === '/';
+  const onCatalogue = location.pathname === '/products' || location.pathname === '/shop';
+  const activeCategory = onCatalogue ? new URLSearchParams(location.search).get('category') : undefined;
+  const categoryClass = (category: string | null) => (activeCategory === category ? 'active' : undefined);
   const { session, logout } = useAuth();
   const cart = useCart(Boolean(session));
 
@@ -36,7 +39,7 @@ export function Header() {
           <NavLink className="cart-action" to="/cart" onClick={() => setMenuOpen(false)}><ShoppingBag size={20} /> Cart <span>{session ? (cart.data?.itemCount ?? 0) : 0}</span></NavLink>
         </nav>
       </div>
-      {!isHome && <div className="category-nav-wrap"><nav className="shell category-nav" aria-label="Main navigation"><NavLink to="/products" end>All products</NavLink><NavLink to="/products?category=cat-skincare">Skincare</NavLink><NavLink to="/products?category=cat-home-care">Home care</NavLink><a href="/#our-story">Our story</a><a href="/#our-philosophy">Philosophy</a></nav></div>}
+      {!isHome && <div className="category-nav-wrap"><nav className="shell category-nav" aria-label="Main navigation"><Link className={categoryClass(null)} aria-current={activeCategory === null ? 'page' : undefined} to="/products">All products</Link><Link className={categoryClass('cat-skincare')} aria-current={activeCategory === 'cat-skincare' ? 'page' : undefined} to="/products?category=cat-skincare">Skincare</Link><Link className={categoryClass('cat-home-care')} aria-current={activeCategory === 'cat-home-care' ? 'page' : undefined} to="/products?category=cat-home-care">Home care</Link><a href="/#our-story">Our story</a><a href="/#our-philosophy">Philosophy</a></nav></div>}
     </header>
   </>;
 }

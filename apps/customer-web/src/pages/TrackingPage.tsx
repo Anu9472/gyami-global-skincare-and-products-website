@@ -44,10 +44,10 @@ export function TrackingPage() {
   if (order.isError) return <div className="page shell"><ErrorState message={getErrorMessage(order.error)} onRetry={() => void order.refetch()} /></div>;
   if (!order.data) return <div className="page shell"><EmptyState title="Order not found" message="Tracking is unavailable for this order." action={<Link className="button button--secondary" to="/orders">Back to my orders</Link>} /></div>;
   const shippedCount = order.data.vendorOrders.filter((vendorOrder) => vendorOrder.shipment).length;
-  return <main className="page shell tracking-page">
+  return <div className="page shell tracking-page">
     <Link className="back-link" to={`/orders/${orderId}`}><ArrowLeft size={17} /> Back to order</Link>
     <div className="page-heading"><div><span className="eyebrow">Order delivery</span><h1>Track order #{order.data.masterOrderNumber}</h1><p>Shipment updates appear here as your order progresses. This page refreshes automatically every 30 seconds.</p></div><button className="button button--secondary" type="button" disabled={order.isFetching} onClick={() => void order.refetch()}><RefreshCw className={order.isFetching ? 'is-spinning' : ''} size={17} /> {order.isFetching ? 'Refreshing…' : 'Refresh all'}</button></div>
     <div className="tracking-overview"><Truck /><div><strong>{shippedCount} of {order.data.vendorOrders.length} shipment{order.data.vendorOrders.length === 1 ? '' : 's'} created</strong><span>AWB and carrier events are supplied by the shipping backend.</span></div></div>
     <div className="tracking-grid">{order.data.vendorOrders.map((vendorOrder) => vendorOrder.shipment ? <ShipmentTrackingCard key={vendorOrder.id} vendorOrder={vendorOrder} initial={vendorOrder.shipment} /> : <ShipmentPendingCard key={vendorOrder.id} vendorOrder={vendorOrder} />)}</div>
-  </main>;
+  </div>;
 }

@@ -21,7 +21,7 @@ export function OrderConfirmationPage() {
       : 'Your order is saved while payment verification completes.';
   const address = value.deliveryAddress;
 
-  return <main className="page shell confirmation-page">
+  return <div className="page shell confirmation-page">
     <section className="confirmation-card" aria-labelledby="confirmation-title">
       <header className="confirmation-success">
         <div className="confirmation-check" aria-hidden="true"><Check /></div>
@@ -59,5 +59,5 @@ export function OrderConfirmationPage() {
     </section>
 
     <div className="confirmation-actions"><Link className="button button--primary" to={`/orders/${value.masterOrderId}`}>View order details</Link><Link className="button button--secondary" to="/products">Continue shopping</Link></div>
-  </main>;
+  </div>;
 }

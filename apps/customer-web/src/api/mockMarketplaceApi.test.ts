@@ -38,11 +38,12 @@ describe('GYAMI Global development storefront adapter', () => {
     expect(product.vendor.productCount).toBe(6);
   });
 
-  it('adds an available launch facewash to the cart', async () => {
+  it('keeps out-of-stock products viewable but refuses to add them to the cart', async () => {
     const api = createMockMarketplaceApi({ demoData: false });
-    const cart = await api.addCartItem('prod-vitamin-c-facewash', 1);
-    expect(cart.itemCount).toBe(1);
-    expect(cart.groups[0]?.items[0]?.currentUnitPrice.amount).toBe(199);
+    const product = await api.getProduct('vitamin-c-facewash');
+    expect(product.stockStatus).toBe('OUT_OF_STOCK');
+    expect(product.images.length).toBeGreaterThan(1);
+    await expect(api.addCartItem('prod-vitamin-c-facewash', 1)).rejects.toMatchObject({ code: 'OUT_OF_STOCK' });
   });
 
   it('starts the migrated customer account without legacy order history', async () => {
@@ -86,11 +87,11 @@ describe('labelled TEST data for client testing', () => {
     expect(tracking.status).toBe('IN_TRANSIT');
   });
 
-  it('lets a test cart mix official and test products', async () => {
+  it('lets testers check out with in-stock test products while the official range is out of stock', async () => {
     const api = createMockMarketplaceApi({ demoData: true });
-    await api.addCartItem('prod-vitamin-c-facewash', 1);
+    await expect(api.addCartItem('prod-vitamin-c-facewash', 1)).rejects.toMatchObject({ code: 'OUT_OF_STOCK' });
     const cart = await api.addCartItem('test-prod-family-pack', 1);
-    expect(cart.productSubtotal.amount).toBe(199 + 1299);
+    expect(cart.productSubtotal.amount).toBe(1299);
   });
 
   it('includes test complaints and notifications', async () => {
