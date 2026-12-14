@@ -3149,3 +3149,45 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .gyami-collection .gyami-product-card .gyami-product-info h3 { font-size: 1.08rem; }
 .gyami-collection .gyami-product-card .gyami-product-price strong { font-size: 1.15rem; }
 .gyami-collection .gyami-stock-pill { font-size: .66rem; }
+
+/* Equal product grids: same card size, same image ratio, prices lined up */
+.gyami-collection .gyami-product-grid { align-items: stretch; }
+.gyami-collection .gyami-product-card { display: flex; flex-direction: column; height: 100%; }
+.gyami-collection .gyami-product-card__link { display: flex; flex-direction: column; flex: 1; }
+.gyami-collection .gyami-product-card .gyami-product-info { flex: 1; align-content: start; }
+.gyami-collection .gyami-product-card .gyami-product-info p { min-height: 1.2em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gyami-collection .gyami-product-card .gyami-product-info h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.gyami-collection .gyami-product-price { flex-wrap: nowrap; white-space: nowrap; }
+@media (max-width: 1099px) {
+  .gyami-collection .gyami-product-grid { width: auto; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; overflow: visible; padding: 0; scroll-snap-type: none; max-width: none; }
+  .gyami-collection .gyami-product-card, .home-reveal--cards.is-visible .gyami-collection .gyami-product-card { flex: none; width: auto; }
+  .gyami-collection .gyami-swipe-hint { display: none; }
+}
+@media (max-width: 640px) {
+  .gyami-collection .gyami-product-card { border-radius: 16px; }
+  .gyami-collection .gyami-product-card .gyami-product-image { border-radius: 16px 16px 0 0; }
+  .gyami-collection .gyami-product-card .gyami-product-info { grid-template-columns: 1fr; gap: 6px; padding: 10px 11px 12px; }
+  .gyami-collection .gyami-product-card .gyami-product-info h3 { font-size: .86rem; }
+  .gyami-collection .gyami-product-card .gyami-product-price strong { font-size: .95rem; }
+  .gyami-collection .gyami-product-price span { display: none; }
+  .gyami-collection .gyami-card-cta { display: none; }
+  .gyami-collection .gyami-stock-pill { left: 8px; bottom: 8px; padding: 4px 7px; font-size: .55rem; }
+}
+
+/* Shop and category listings: identical cards */
+.product-grid { align-items: stretch; }
+.product-grid .product-card { display: flex; flex-direction: column; }
+.product-grid .product-card-image { aspect-ratio: 4 / 5; }
+.product-grid .product-card-image img { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+.product-grid .product-card-image--detergent-liquid img { object-fit: contain; }
+.product-grid .product-card-body { display: flex; flex-direction: column; flex: 1; }
+.product-grid .product-card-body h3 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.product-grid .product-card-purchase { margin-top: auto; }
+@media (max-width: 640px) {
+  .product-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .product-grid .product-card-body { padding: 10px 11px 12px; }
+  .product-grid .product-card-body h3 { font-size: .86rem; }
+  .product-grid .product-verification-badge { display: none; }
+}
+.product-grid .stock-overlay { top: 12px; bottom: auto; left: auto; right: 12px; z-index: 3; }
+@media (max-width: 640px) { .product-grid .stock-overlay { top: 8px; right: 8px; padding: 4px 7px; font-size: .55rem; } .product-grid .discount-badge { display: none; } }
