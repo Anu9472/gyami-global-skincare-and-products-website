@@ -16,8 +16,9 @@ export const mockCategories: Category[] = [
 const money = (amount: number) => ({ amount, currency: 'INR' as const });
 const launchDetails = {
   gstInclusive: true as const,
-  stockStatus: 'IN_STOCK' as const,
-  availableQuantity: 300,
+  // Demo: the launch range is shown as out of stock (still viewable, cannot be bought yet).
+  stockStatus: 'OUT_OF_STOCK' as const,
+  availableQuantity: 0,
   rating: 0,
   reviewCount: 0,
   featured: true,

@@ -3136,3 +3136,7 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
   .gyami-collection .gyami-product-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 20px 18px; }
   .gyami-collection .gyami-product-grid > * { flex: 0 0 calc((100% - 54px) / 4); min-width: 0; }
 }
+/* Out of stock: products stay visible, a quiet pill marks them */
+.gyami-stock-pill { position: absolute; left: 12px; bottom: 12px; z-index: 3; padding: 5px 10px; border: 1px solid rgba(232, 194, 111, .55); border-radius: 999px; color: #fff8ec; background: rgba(43, 4, 52, .82); backdrop-filter: blur(6px); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
+.stock-overlay { left: 12px; right: auto; border: 1px solid rgba(232, 194, 111, .55); border-radius: 999px; background: rgba(43, 4, 52, .85); letter-spacing: .06em; text-transform: uppercase; font-size: .62rem; }
+.pdp-stock--out, .pdp-stock.is-out { color: #a3313f; }

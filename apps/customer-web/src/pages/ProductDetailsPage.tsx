@@ -220,7 +220,7 @@ export function ProductDetailsPage() {
 
           <div className={`stock-status stock-status--${product.stockStatus.toLowerCase()}`}>
             {outOfStock ? <X aria-hidden="true" /> : <Check aria-hidden="true" />}
-            {product.stockStatus === 'IN_STOCK' ? `In stock · ${product.availableQuantity} available` : product.stockStatus === 'LOW_STOCK' ? `Only ${product.availableQuantity} left in stock` : 'Launching soon'}
+            {product.stockStatus === 'IN_STOCK' ? `In stock · ${product.availableQuantity} available` : product.stockStatus === 'LOW_STOCK' ? `Only ${product.availableQuantity} left in stock` : 'Out of stock'}
           </div>
 
           <dl className="pdp-key-facts">
@@ -244,8 +244,8 @@ export function ProductDetailsPage() {
             {quantity > 1 && <small>{formatMoney(product.price)} × {quantity}</small>}
           </div>
           <div className="purchase-actions">
-            <button className="button button--primary" type="button" disabled={outOfStock || addToCart.isPending} onClick={() => void add()}><ShoppingBag /> {addToCart.isPending ? 'Adding…' : 'Add to cart'}</button>
-            <button className="button button--accent" type="button" disabled={outOfStock || addToCart.isPending} onClick={() => void add(true)}>Buy now</button>
+            <button className="button button--primary" type="button" disabled={outOfStock || addToCart.isPending} onClick={() => void add()}><ShoppingBag /> {outOfStock ? 'Out of stock' : addToCart.isPending ? 'Adding…' : 'Add to cart'}</button>
+            <button className="button button--accent" type="button" disabled={outOfStock || addToCart.isPending} onClick={() => void add(true)}>{outOfStock ? 'Currently unavailable' : 'Buy now'}</button>
           </div>
           {notice && <p className={`pdp-notice pdp-notice--${notice.kind}`} role={notice.kind === 'error' ? 'alert' : 'status'}>{notice.message}</p>}
           </div>

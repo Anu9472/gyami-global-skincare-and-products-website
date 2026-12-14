@@ -41,7 +41,7 @@ export function ProductCard({ product }: { product: Product }) {
         {product.images[0] ? <img src={product.images[0]} alt={product.name} width="640" height="480" loading="lazy" decoding="async" /> : <span className="product-image-empty" aria-label="No product image available">No image</span>}
         {discount !== null && <span className="discount-badge">{discount}% off</span>}
         {product.verified && <span className="product-verification-badge" aria-label="Official GYAMI Global product"><BadgeCheck aria-hidden="true" /><span><small>Official product</small><strong>GYAMI Global</strong></span></span>}
-        {outOfStock && <span className="stock-overlay">Launching soon</span>}
+        {outOfStock && <span className="stock-overlay">Out of stock</span>}
       </Link>
       <div className="product-card-body">
         {product.reviewCount > 0 ? <div className="rating"><Star size={14} fill="currentColor" aria-hidden="true" /><span>{product.rating}</span><span className="muted">({product.reviewCount})</span></div> : <div className="rating rating--new">Opening collection</div>}
@@ -54,7 +54,7 @@ export function ProductCard({ product }: { product: Product }) {
             type="button"
             disabled={outOfStock || addToCart.isPending}
             aria-label={addToCart.isPending ? `Adding ${product.name} to cart` : outOfStock ? `${product.name} is unavailable` : `Add ${product.name} to cart`}
-            title={outOfStock ? 'Launching soon' : 'Add to cart'}
+            title={outOfStock ? 'Out of stock' : 'Add to cart'}
             onClick={(event) => {
               event.preventDefault();
               event.stopPropagation();
