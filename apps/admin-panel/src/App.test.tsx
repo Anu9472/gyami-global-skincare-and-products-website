@@ -53,7 +53,7 @@ const routeCases = [
   ["/products", "Products"],
   ["/categories", "Categories"],
   ["/homepage", "Homepage hero"],
-  ["/orders", "Master orders"],
+  ["/orders", "Orders"],
   ["/payments", "Payments"],
   ["/shipments", "Shipments"],
   ["/refunds", "Refunds"],

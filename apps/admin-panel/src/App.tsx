@@ -42,6 +42,7 @@ import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
 import { ProductEditor, type EditableProduct } from "./ProductEditor";
+import { FulfilmentActions } from "./FulfilmentActions";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -620,8 +621,8 @@ function Orders() {
   return (
     <>
       <Head
-        title="Master orders"
-        subtitle="Every customer order with its fulfilment and shipment status."
+        title="Orders"
+        subtitle="Confirm, pack, ship and deliver customer orders."
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="orders">
@@ -658,6 +659,7 @@ function Orders() {
                       "No shipment"
                     )}
                   </span>
+                  <FulfilmentActions id={v.id} status={v.status} />
                 </div>
               ))}
             </article>

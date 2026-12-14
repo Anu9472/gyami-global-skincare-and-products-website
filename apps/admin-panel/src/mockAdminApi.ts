@@ -60,6 +60,7 @@ const orderRow = (
   vendorOrders: [{ id: `${number}-A`, vendorOrderNumber: `${number}-A`, status, orderTotal: String(total), vendor: { businessName: "GYAMI Global" }, items: Array.from({ length: items }, (_, i) => ({ id: i })), shipment }],
 });
 const orders: Row[] = [
+  orderRow("TEST-ORD-1006", 0, "CONFIRMED", "PREPAID", 398, 2),
   orderRow("TEST-ORD-1005", 2, "PROCESSING", "COD", 637, 2),
   orderRow("TEST-ORD-1004", 5, "SHIPPED", "PREPAID", 549, 1, { status: "IN_TRANSIT", awb: "TESTAWB1004" }),
   orderRow("TEST-ORD-1003", 10, "RETURN_REQUESTED", "PREPAID", 239, 1, { status: "DELIVERED", awb: "TESTAWB1003" }),
@@ -192,6 +193,7 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   }
 
   // Changes are applied to the in-memory TEST data only.
+  if (parts[1] === "vendor-orders" && parts[3] === "status") return fulfil(parts[2] ?? "", input);
   if (route === "/admin/products" && method === "POST") return saveProduct(undefined, input);
   if (parts[1] === "products" && parts[2] && method === "PATCH") return saveProduct(find(products, parts[2]), input);
   if (parts[1] === "products" && parts[3] === "images" && body instanceof FormData) {
@@ -235,4 +237,20 @@ function saveProduct(existing: Row | undefined, input: Row): Row {
   if (typeof stock === "number") row.inventory = { ...(row.inventory as Row), quantity: stock };
   if (!existing) products.unshift(row);
   return row;
+}
+
+/** Demo stand-in for PATCH /admin/vendor-orders/:id/status. */
+function fulfil(id: string, input: Row): Row {
+  const order = orders.find((row) => (row.vendorOrders as Row[]).some((vendorOrder) => vendorOrder.id === id));
+  const vendorOrder = (order?.vendorOrders as Row[] | undefined)?.find((row) => row.id === id);
+  if (!order || !vendorOrder) throw new Error("Order not found");
+  const status = String(input.status);
+  if (status === "SHIPPED") {
+    if (typeof input.awb !== "string" || !input.awb.trim()) throw new Error("Enter the courier tracking number to mark the order shipped");
+    vendorOrder.shipment = { id: `demo-ship-${id}`, provider: input.courier ?? "MANUAL", awb: input.awb, trackingUrl: input.trackingUrl, status: "IN_TRANSIT", createdAt: new Date().toISOString() };
+    shipments.unshift(vendorOrder.shipment as Row);
+  } else if (status === "DELIVERED" && vendorOrder.shipment) (vendorOrder.shipment as Row).status = "DELIVERED";
+  vendorOrder.status = status;
+  order.status = status;
+  return vendorOrder;
 }
