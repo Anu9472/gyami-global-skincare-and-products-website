@@ -64,13 +64,44 @@
   animation: float-enter .9s cubic-bezier(.22, 1, .36, 1) both, float-bob 6s ease-in-out .9s infinite;
 }
 .float-stage__label {
-  position: absolute; right: 2%; bottom: 22%; display: grid; gap: 2px; min-width: 140px;
+  position: absolute; right: 2%; top: 14%; display: grid; gap: 2px; min-width: 140px;
   padding: 11px 15px; border: 1px solid rgba(196, 145, 58, .35); border-radius: 14px;
   color: #2c0a33; background: rgba(255, 252, 246, .78); box-shadow: 0 14px 34px rgba(60, 20, 50, .14);
   backdrop-filter: blur(12px);
 }
 .float-stage__label small { color: #9b6a24; font-size: .58rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
 .float-stage__label strong { font-size: .92rem; font-weight: 800; }
+
+.float-stage__bottle { z-index: 2; }
+/* Natural ingredients resting around the bottle base, so the product's
+   botanicals are visible without competing with the crisp bottle. */
+.float-stage__ingredient {
+  position: absolute; z-index: 1; height: auto; object-fit: contain;
+  filter: drop-shadow(0 16px 16px rgba(52, 18, 40, .22));
+  animation: ingredient-enter .9s cubic-bezier(.22, 1, .36, 1) .15s both, ingredient-drift 7s ease-in-out 1s infinite;
+}
+.float-stage__ingredient--front-left,
+.float-stage__ingredient--front-right { z-index: 3; bottom: 6%; width: 27%; }
+.float-stage__ingredient--back-left,
+.float-stage__ingredient--back-right { bottom: 13%; width: 27%; }
+.float-stage__ingredient--front-left { left: 20%; }
+.float-stage__ingredient--front-right { right: 17%; }
+.float-stage__ingredient--back-left { left: 25%; }
+.float-stage__ingredient--back-right { right: 21%; }
+.float-stage__ingredient.is-flipped { --flip: -1; width: 22%; }
+.float-stage__ingredient { --flip: 1; }
+.float-stage__ingredient--charcoal-pieces { right: 12%; bottom: 9%; width: 38%; }
+.float-stage__ingredient--saffron-petal { right: 25%; bottom: 10%; width: 17%; }
+.float-stage__ingredient--turmeric-bowl { width: 30%; }
+
+@keyframes ingredient-enter {
+  from { opacity: 0; transform: translateY(18px) scaleX(var(--flip)) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scaleX(var(--flip)); }
+}
+@keyframes ingredient-drift {
+  0%, 100% { transform: translateY(0) scaleX(var(--flip)); }
+  50% { transform: translateY(-5px) scaleX(var(--flip)); }
+}
 
 @keyframes float-enter {
   from { opacity: 0; transform: translate(-50%, -44%) rotate(-2deg) scale(.94); }
@@ -132,7 +163,7 @@
   .float-stage--mobile .float-stage__ring { width: 64%; }
   .float-stage--mobile .float-stage__shadow { bottom: 5%; width: 40%; height: 20px; }
   .float-stage--mobile .float-stage__bottle { height: 86%; max-width: 74%; }
-  .float-stage--mobile .float-stage__label { right: 2%; bottom: 10%; min-width: 0; padding: 7px 11px; border-radius: 12px; }
+  .float-stage--mobile .float-stage__label { right: 0; top: 6%; min-width: 0; padding: 7px 11px; border-radius: 12px; }
   .float-stage--mobile .float-stage__label small { font-size: .5rem; }
   .float-stage--mobile .float-stage__label strong { font-size: .74rem; }
 }
@@ -140,5 +171,7 @@
 @media (prefers-reduced-motion: reduce) {
   .float-stage__bottle { animation: none; transform: translate(-50%, -52%) rotate(-6deg); }
   .float-stage__shadow,
-  .float-stage__glow { animation: none; }
+  .float-stage__glow,
+  .float-stage__ingredient { animation: none; }
+  .float-stage__ingredient { transform: scaleX(var(--flip)); }
 }
