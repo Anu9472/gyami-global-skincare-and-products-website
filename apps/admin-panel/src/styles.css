@@ -1146,3 +1146,43 @@ p {
     padding: 22px 18px;
   }
 }
+
+/* Compact sizing (Dec 2026): medium, comfortable sizes so more fits on screen. */
+@media (min-width: 761px) {
+  :root { font-size: 15px; }
+  h1 { font-size: clamp(1.55rem, 2.1vw, 2.05rem); line-height: 1.15; }
+  h2 { font-size: 1.12rem; }
+  h3 { font-size: .98rem; }
+  p { font-size: .86rem; line-height: 1.5; }
+  .work > header { height: 54px; padding: 0 26px; }
+  .work main { padding: 22px 28px 28px; }
+  .page-head { margin-bottom: 18px; }
+  .page-head p { margin: 4px 0 0; }
+  .card { padding: 16px 18px; border-radius: 12px; }
+  .metrics { gap: 12px; }
+  .metrics article { padding: 14px 16px; gap: 4px; }
+  .metrics strong { font-size: 1.3rem; }
+  .shell > aside { padding: 16px 12px; }
+  .brand { padding-bottom: 14px; }
+  .shell nav { gap: 1px; }
+  .shell nav a, .logout { padding: 7px 10px; font-size: .74rem; }
+  .shell nav a svg, .logout svg { width: 15px; }
+  .integration-settings { gap: 12px; }
+  .security-note { padding: 12px 14px; gap: 10px; }
+  .security-note strong { font-size: .88rem; }
+  .security-note svg { width: 20px; }
+  .integration-card { gap: 12px; }
+  .integration-heading small { font-size: .66rem; }
+  .credential-grid { gap: 12px; }
+  .credential-grid label { gap: 5px; font-size: .8rem; }
+  .credential-grid input { padding: 8px 10px; font-size: .82rem; }
+  .credential-grid label > small { font-size: .72rem; }
+  .configuration-actions { padding: 10px 14px; }
+  .configuration-actions p { margin: 0; font-size: .8rem; }
+  input, select, textarea { font-size: .85rem; }
+  label { font-size: .8rem; }
+}
+@media (min-width: 761px) {
+  .configuration-actions { font-size: .8rem; }
+  .card > h2:first-child, .card > div > h2:first-child { margin-top: 0; }
+}
