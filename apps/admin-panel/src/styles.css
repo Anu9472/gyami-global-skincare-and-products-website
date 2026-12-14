@@ -1186,3 +1186,34 @@ p {
   .configuration-actions { font-size: .8rem; }
   .card > h2:first-child, .card > div > h2:first-child { margin-top: 0; }
 }
+
+/* Product editor (add / edit products) */
+.product-editor { display: grid; align-content: start; gap: 12px; width: min(620px, 100%); }
+.product-editor h2 { margin: 0; }
+.product-editor > p { margin: -4px 0 4px; }
+.product-editor label { display: grid; gap: 5px; font-size: .8rem; font-weight: 700; color: var(--dark); }
+.product-editor input:not([type="checkbox"]):not([type="file"]), .product-editor select, .product-editor textarea {
+  width: 100%; padding: 8px 10px; border: 1px solid #ddd0e0; border-radius: 9px; background: #fff; font: inherit; font-weight: 500; font-size: .85rem;
+}
+.product-editor textarea { resize: vertical; }
+.product-editor input:focus, .product-editor select:focus, .product-editor textarea:focus { outline: 2px solid rgba(107, 31, 116, .25); border-color: var(--green); }
+.product-editor__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.product-editor__row--3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.product-editor__hint { margin-top: -6px; color: #8a5f13; font-size: .74rem; font-weight: 700; }
+.product-editor__photos { display: grid; gap: 8px; padding: 12px; border: 1px dashed #d8c6dc; border-radius: 12px; background: #fcf9fc; }
+.product-editor__photos > span { font-size: .8rem; font-weight: 700; color: var(--dark); }
+.product-editor__photos > div { display: flex; flex-wrap: wrap; gap: 8px; }
+.product-editor__photos img { width: 72px; height: 72px; border-radius: 10px; object-fit: cover; border: 1px solid var(--line); }
+.product-editor__photos small { color: var(--muted); font-size: .72rem; }
+.product-editor__empty { display: inline-flex; align-items: center; gap: 6px; color: var(--muted); font-size: .8rem; }
+.product-editor__empty svg { width: 18px; }
+.product-editor__upload { justify-self: start; cursor: pointer; }
+.product-editor__upload input { display: none; }
+.product-editor__publish { display: flex !important; align-items: center; gap: 8px; }
+.product-editor__publish input { width: 16px; height: 16px; accent-color: var(--green); }
+.product-editor__actions { position: sticky; bottom: -1px; display: flex; justify-content: flex-end; gap: 10px; padding: 12px 0 2px; background: inherit; }
+.product-actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-end; }
+.product-actions svg, .page-head .primary svg { width: 15px; margin-right: 5px; }
+@media (max-width: 560px) {
+  .product-editor__row, .product-editor__row--3 { grid-template-columns: 1fr; }
+}

@@ -12,6 +12,7 @@ import {
   Menu,
   PackageCheck,
   Pencil,
+  Plus,
   RefreshCcw,
   RotateCcw,
   Settings,
@@ -40,6 +41,7 @@ import { api, assetUrl, isDemoMode, money, type Page } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
+import { ProductEditor, type EditableProduct } from "./ProductEditor";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -334,22 +336,15 @@ function DashboardPage() {
     </>
   );
 }
-interface Product {
-  id: string;
-  name: string;
-  status: string;
-  productType: string;
-  price: string;
+interface Product extends EditableProduct {
   createdAt: string;
   approvedAt?: string;
   rejectionReason?: string;
   vendor: { businessName: string; status: string };
-  category: { name: string };
-  inventory?: { quantity: number; reserved: number };
-  images: Array<{ url: string }>;
 }
 function Products() {
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["admin-products", page],
@@ -363,22 +358,21 @@ function Products() {
       reason,
     }: {
       id: string;
-      type: "approve" | "reject";
+      type: "approve" | "reject" | "publish" | "unpublish";
       reason?: string;
     }) =>
-      type === "approve"
-        ? api.post(`/admin/products/${id}/approve`)
-        : api.post(`/admin/products/${id}/reject`, {
-            reason,
-          }),
+      type === "reject"
+        ? api.post(`/admin/products/${id}/reject`, { reason })
+        : api.post(`/admin/products/${id}/${type}`),
     onSuccess: () =>
       void qc.invalidateQueries({ queryKey: ["admin-products"] }),
   });
   return (
     <>
       <Head
-        title="Product moderation"
-        subtitle="Review classification, pricing, media and inventory before publication."
+        title="Products"
+        subtitle="Add, edit and publish the products shown on your storefront."
+        action={<button className="primary" onClick={() => setEditing(null)}><Plus aria-hidden="true" /> Add product</button>}
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="products">
@@ -402,36 +396,19 @@ function Products() {
                 {p.status === "APPROVED" && <span className="admin-product-verification"><BadgeCheck aria-hidden="true" /><span><strong>Official GYAMI Global product</strong><small>{p.approvedAt ? `Verified ${new Date(p.approvedAt).toLocaleDateString("en-IN")}` : "Administrator approved"}</small></span></span>}
               </div>
               <Status value={p.status} />
-              {(p.status === "PENDING_APPROVAL" || p.status === "APPROVED") && (
-                <div>
-                  <button
-                    className="danger"
-                    onClick={() => {
-                      const reason = prompt(
-                        p.status === "APPROVED"
-                          ? "Reason to return this approved product for changes"
-                          : "Product rejection reason",
-                      );
-                      if (reason?.trim())
-                        action.mutate({
-                          id: p.id,
-                          type: "reject",
-                          reason: reason.trim(),
-                        });
-                    }}
-                  >
-                    {p.status === "APPROVED" ? "Return for changes" : "Reject"}
-                  </button>
-                  {p.status === "PENDING_APPROVAL" && (
-                    <button
-                      className="primary"
-                      onClick={() => action.mutate({ id: p.id, type: "approve" })}
-                    >
-                      <BadgeCheck aria-hidden="true" /> Approve &amp; verify
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="product-actions">
+                <button className="secondary" onClick={() => setEditing(p)}><Pencil aria-hidden="true" /> Edit</button>
+                {p.status === "APPROVED" ? (
+                  <button className="secondary" onClick={() => action.mutate({ id: p.id, type: "unpublish" })}>Hide from store</button>
+                ) : p.status === "PENDING_APPROVAL" ? (
+                  <>
+                    <button className="danger" onClick={() => { const reason = prompt("Reason for returning this product"); if (reason?.trim()) action.mutate({ id: p.id, type: "reject", reason: reason.trim() }); }}>Reject</button>
+                    <button className="primary" onClick={() => action.mutate({ id: p.id, type: "approve" })}><BadgeCheck aria-hidden="true" /> Approve</button>
+                  </>
+                ) : (
+                  <button className="primary" onClick={() => action.mutate({ id: p.id, type: "publish" })}>Publish</button>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -444,6 +421,7 @@ function Products() {
         )}
         {action.error && <p className="form-error">{action.error.message}</p>}
       </Async>
+      {editing !== undefined && <ProductEditor product={editing} onClose={() => setEditing(undefined)} />}
     </>
   );
 }

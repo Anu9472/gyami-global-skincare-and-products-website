@@ -23,8 +23,10 @@ const categories: Row[] = [
 const product = (
   id: string, name: string, category: Row, price: number, stock: number, image: string, status = "APPROVED",
 ): Row => ({
-  id, name, status, productType: "VALUE_ADDED", price: String(price), createdAt: day(30), approvedAt: status === "APPROVED" ? day(28) : undefined,
-  category: { name: category.name }, inventory: { quantity: stock, reserved: 0 }, images: [{ url: `${MEDIA}/${image}` }],
+  id, name, status, productType: "VALUE_ADDED", price: String(price), mrp: String(Math.round(price * 1.25)), gstRate: "18", weightGrams: 100,
+  description: `${name} from the GYAMI Global collection.`, ingredients: null, categoryId: category.id,
+  createdAt: day(30), approvedAt: status === "APPROVED" ? day(28) : undefined,
+  category: { id: category.id, name: category.name }, inventory: { quantity: stock, reserved: 0 }, images: [{ url: `${MEDIA}/${image}` }],
 });
 const [skincare, homeCare, bodyCare] = categories as [Row, Row, Row];
 const products: Row[] = [
@@ -190,6 +192,15 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   }
 
   // Changes are applied to the in-memory TEST data only.
+  if (route === "/admin/products" && method === "POST") return saveProduct(undefined, input);
+  if (parts[1] === "products" && parts[2] && method === "PATCH") return saveProduct(find(products, parts[2]), input);
+  if (parts[1] === "products" && parts[3] === "images" && body instanceof FormData) {
+    const row = find(products, parts[2]);
+    row.images = body.getAll("images").filter((file): file is File => file instanceof File).map((file) => ({ url: URL.createObjectURL(file) }));
+    return row;
+  }
+  if (parts[1] === "products" && parts[3] === "publish") return Object.assign(find(products, parts[2]), { status: "APPROVED", approvedAt: new Date().toISOString(), rejectionReason: undefined });
+  if (parts[1] === "products" && parts[3] === "unpublish") return Object.assign(find(products, parts[2]), { status: "ARCHIVED" });
   if (parts[1] === "products" && parts[3] === "approve") Object.assign(find(products, parts[2]), { status: "APPROVED", rejectionReason: undefined });
   else if (parts[1] === "products" && parts[3] === "reject") Object.assign(find(products, parts[2]), { status: "REJECTED", rejectionReason: input.reason });
   else if (parts[1] === "reviews" && parts[3] === "moderate") find(reviews, parts[2]).status = input.status;
@@ -207,4 +218,21 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   else if (route === "/admin/integration-settings") return integrationSettings;
   else if (body instanceof FormData || method === "DELETE") throw new Error("Uploads and deletions are turned off in demo mode.");
   return {};
+}
+
+/** Demo stand-in for POST /admin/products and PATCH /admin/products/:id. */
+function saveProduct(existing: Row | undefined, input: Row): Row {
+  const category = categories.find((row) => row.id === input.categoryId) ?? (existing?.category as Row | undefined);
+  const { stock, price, mrp, ...details } = input;
+  const row: Row = existing ?? {
+    id: `demo-prod-${Date.now()}`, status: "DRAFT", createdAt: new Date().toISOString(), images: [], inventory: { quantity: 0, reserved: 0 },
+  };
+  Object.assign(row, details, {
+    price: typeof price === "number" ? String(price) : row.price,
+    mrp: typeof mrp === "number" ? String(mrp) : row.mrp,
+    category: { id: category?.id, name: category?.name ?? "Uncategorised" },
+  });
+  if (typeof stock === "number") row.inventory = { ...(row.inventory as Row), quantity: stock };
+  if (!existing) products.unshift(row);
+  return row;
 }

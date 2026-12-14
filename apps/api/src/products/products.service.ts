@@ -9,6 +9,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaService } from "../database/prisma.service";
 import { VendorsService } from "../vendors/vendors.service";
 import type {
+  AdminUpdateProductDto,
   CreateProductDto,
   ProductQueryDto,
   UpdateProductDto,
@@ -258,6 +259,10 @@ export class ProductsService {
     const vendor = await this.vendors.getByUser(userId);
     if (vendor.status !== VendorStatus.APPROVED)
       throw new ForbiddenException("Only approved vendors can create products");
+    return this.createForVendor(vendor.id, input);
+  }
+
+  private async createForVendor(vendorId: string, input: CreateProductDto) {
     if (input.mrp !== undefined && input.mrp < input.price)
       throw new BadRequestException(
         "MRP cannot be lower than the selling price",
@@ -290,7 +295,7 @@ export class ProductsService {
               : new Prisma.Decimal(input.heightCm),
           specifications: specifications,
           slug,
-          vendorId: vendor.id,
+          vendorId,
           inventory: {
             create: {
               quantity: stock,
@@ -404,6 +409,130 @@ export class ProductsService {
       where: { id },
       data: { status: ProductStatus.ARCHIVED },
     });
+  }
+
+  // ---- Store-owner (admin) product management --------------------------
+  // GYAMI sells its own products, so administrators add and edit them
+  // directly. They are stored under the store's own vendor record:
+  // STORE_VENDOR_ID when set, otherwise the oldest approved vendor.
+  private async storeVendorId() {
+    const configured = process.env.STORE_VENDOR_ID?.trim();
+    const vendor = await this.prisma.vendor.findFirst({
+      where: configured
+        ? { id: configured, status: VendorStatus.APPROVED }
+        : { status: VendorStatus.APPROVED },
+      orderBy: { createdAt: "asc" },
+      select: { id: true },
+    });
+    if (!vendor)
+      throw new BadRequestException(
+        "No approved store vendor is set up. Set STORE_VENDOR_ID or approve the store's vendor record first.",
+      );
+    return vendor.id;
+  }
+
+  private async adminProduct(id: string) {
+    const product = await this.prisma.product.findUnique({
+      where: { id },
+      include: {
+        category: { select: ownedProductCategorySelect },
+        images: { orderBy: { sortOrder: "asc" }, select: productImageResponseSelect },
+        inventory: true,
+      },
+    });
+    if (!product) throw new NotFoundException("Product not found");
+    return product;
+  }
+
+  async adminCreate(input: CreateProductDto) {
+    return this.createForVendor(await this.storeVendorId(), input);
+  }
+
+  async adminUpdate(id: string, input: AdminUpdateProductDto, actorId: string) {
+    const current = await this.adminProduct(id);
+    const { stock, specifications, ...data } = input;
+    const price = data.price ?? Number(current.price);
+    const mrp = data.mrp ?? (current.mrp === null ? undefined : Number(current.mrp));
+    if (mrp !== undefined && mrp < price)
+      throw new BadRequestException("MRP cannot be lower than the selling price");
+    await this.prisma.$transaction(async (tx) => {
+      await tx.product.update({
+        where: { id },
+        data: { ...data, specifications, rejectionReason: null },
+      });
+      if (stock !== undefined) {
+        const quantity = current.inventory?.quantity ?? 0;
+        const reserved = current.inventory?.reserved ?? 0;
+        if (stock < reserved)
+          throw new BadRequestException(
+            `Stock cannot be lower than the ${reserved} units reserved by open orders`,
+          );
+        if (stock !== quantity) {
+          await tx.inventory.upsert({
+            where: { productId: id },
+            create: { productId: id, quantity: stock },
+            update: { quantity: stock },
+          });
+          const inventory = await tx.inventory.findUniqueOrThrow({ where: { productId: id } });
+          await tx.inventoryTransaction.create({
+            data: {
+              inventoryId: inventory.id,
+              type: "ADJUSTMENT",
+              quantity: stock - quantity,
+              balanceAfter: stock,
+              notes: `Stock set by administrator ${actorId}`,
+            },
+          });
+        }
+      }
+    });
+    return this.adminProduct(id);
+  }
+
+  async adminUploadImages(id: string, files: Express.Multer.File[]) {
+    await this.adminProduct(id);
+    if (!files.length) throw new BadRequestException("Select at least one product image");
+    const optimized = await Promise.all(files.map((file) => this.imageStorage.optimize(file)));
+    await this.prisma.$transaction(async (tx) => {
+      await tx.productImage.deleteMany({ where: { productId: id } });
+      for (const [sortOrder, image] of optimized.entries()) {
+        const imageId = randomUUID();
+        await tx.productImage.create({
+          data: {
+            id: imageId,
+            productId: id,
+            sortOrder,
+            url: this.imageStorage.publicUrl(imageId, image.digest),
+            imageData: image.bytes,
+            mimeType: image.mimeType,
+          },
+        });
+      }
+    });
+    return this.adminProduct(id);
+  }
+
+  async adminPublish(id: string) {
+    await this.adminProduct(id);
+    const photos = await this.prisma.productImage.count({
+      where: { productId: id, imageData: { not: null }, mimeType: "image/webp" },
+    });
+    if (!photos)
+      throw new BadRequestException("Upload at least one product photo before publishing");
+    await this.prisma.product.update({
+      where: { id },
+      data: { status: ProductStatus.APPROVED, approvedAt: new Date(), rejectionReason: null },
+    });
+    return this.adminProduct(id);
+  }
+
+  async adminUnpublish(id: string) {
+    await this.adminProduct(id);
+    await this.prisma.product.update({
+      where: { id },
+      data: { status: ProductStatus.ARCHIVED },
+    });
+    return this.adminProduct(id);
   }
 
   private toPublic(

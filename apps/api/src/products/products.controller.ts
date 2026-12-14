@@ -23,6 +23,7 @@ import type { RequestUser } from "../common/request-user";
 import { Roles } from "../common/roles.decorator";
 import { RolesGuard } from "../common/roles.guard";
 import {
+  AdminUpdateProductDto,
   CreateProductDto,
   ProductQueryDto,
   UpdateProductDto,
@@ -132,5 +133,52 @@ export class ProductsController {
     @Param("id", ParseUUIDPipe) id: string,
   ) {
     return this.products.archive(user.id, id);
+  }
+  @Post("admin/products")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  adminCreate(@Body() input: CreateProductDto) {
+    return this.products.adminCreate(input);
+  }
+  @Patch("admin/products/:id")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  adminUpdate(
+    @CurrentUser() user: RequestUser,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() input: AdminUpdateProductDto,
+  ) {
+    return this.products.adminUpdate(id, input, user.id);
+  }
+  @Post("admin/products/:id/images")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  @UseInterceptors(
+    FilesInterceptor("images", 10, {
+      limits: { fileSize: 5_242_880, files: 10, fields: 0 },
+    }),
+  )
+  adminUploadImages(
+    @Param("id", ParseUUIDPipe) id: string,
+    @UploadedFiles() files: Express.Multer.File[] = [],
+  ) {
+    return this.products.adminUploadImages(id, files);
+  }
+  @Post("admin/products/:id/publish")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  adminPublish(@Param("id", ParseUUIDPipe) id: string) {
+    return this.products.adminPublish(id);
+  }
+  @Post("admin/products/:id/unpublish")
+  @ApiBearerAuth()
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  adminUnpublish(@Param("id", ParseUUIDPipe) id: string) {
+    return this.products.adminUnpublish(id);
   }
 }
