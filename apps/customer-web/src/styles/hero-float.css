@@ -25,7 +25,7 @@
 /* ---------- Desktop hero ---------- */
 .ritual-hero--float-slide {
   background:
-    radial-gradient(ellipse 46% 62% at 74% 54%, var(--float-tint-c) 0%, transparent 72%),
+    radial-gradient(ellipse 42% 56% at 72% 40%, var(--float-tint-c) 0%, transparent 74%),
     linear-gradient(105deg, var(--float-tint-a) 0%, var(--float-tint-a) 34%, var(--float-tint-b) 70%, var(--float-tint-b) 100%);
   transition: background .6s ease;
 }
@@ -38,9 +38,9 @@
 .float-stage--mobile { display: none; }
 
 .float-stage__glow {
-  position: absolute; left: 50%; top: 50%; width: 92%; aspect-ratio: 1;
+  position: absolute; left: 50%; top: 60%; width: 84%; aspect-ratio: 1;
   border-radius: 50%; transform: translate(-50%, -50%);
-  background: radial-gradient(circle, var(--float-glow) 0%, rgba(255, 236, 190, .34) 30%, transparent 66%);
+  background: radial-gradient(circle, var(--float-glow) 0%, rgba(255, 226, 160, .22) 34%, transparent 64%);
   filter: blur(18px);
   animation: float-glow-pulse 6s ease-in-out infinite;
 }
@@ -60,7 +60,7 @@
 .float-stage__bottle {
   position: absolute; left: 50%; top: 50%; width: auto; height: min(60vh, 560px); max-width: 82%;
   object-fit: contain; transform-origin: 50% 70%;
-  filter: drop-shadow(0 26px 30px rgba(52, 18, 40, .26)) drop-shadow(0 0 30px rgba(255, 224, 150, .38));
+  filter: drop-shadow(0 0 .6px rgba(58, 22, 52, .55)) drop-shadow(0 1px 1.5px rgba(58, 22, 52, .28)) drop-shadow(-10px 16px 18px rgba(52, 18, 40, .22)) drop-shadow(0 30px 30px rgba(52, 18, 40, .2)) contrast(1.04);
   animation: float-enter .9s cubic-bezier(.22, 1, .36, 1) both, float-bob 6s ease-in-out .9s infinite;
 }
 .float-stage__label {
@@ -145,7 +145,7 @@
 @media (max-width: 760px) {
   .mobile-ritual:not(.mobile-ritual--lifestyle) {
     background:
-      radial-gradient(ellipse 80% 42% at 50% 58%, var(--float-tint-c) 0%, transparent 74%),
+      radial-gradient(ellipse 78% 40% at 50% 54%, var(--float-tint-c) 0%, transparent 76%),
       linear-gradient(170deg, var(--float-tint-a) 0%, var(--float-tint-b) 62%, var(--float-tint-a) 100%);
     transition: background .6s ease;
   }
@@ -159,7 +159,7 @@
   .float-stage--mobile {
     position: relative; display: block; height: clamp(300px, 92vw, 400px); margin: 0 16px;
   }
-  .float-stage--mobile .float-stage__glow { width: 86%; }
+  .float-stage--mobile .float-stage__glow { width: 80%; }
   .float-stage--mobile .float-stage__ring { width: 64%; }
   .float-stage--mobile .float-stage__shadow { bottom: 5%; width: 40%; height: 20px; }
   .float-stage--mobile .float-stage__bottle { height: 86%; max-width: 74%; }
