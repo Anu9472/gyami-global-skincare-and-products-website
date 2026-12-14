@@ -1,4 +1,4 @@
-import { ArrowRight, Check, Droplets, FlaskConical, Gem, ShieldCheck, Sparkles } from 'lucide-react';
+import { ArrowRight, Car, Crown, Droplets, FlaskConical, Gem, Home, Leaf, ShieldCheck, Sparkles } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import brandBanner from '../assets/gyami/brand-banner.jpeg';
 import { GyamiHero } from '../components/home/GyamiHero';
@@ -27,7 +27,37 @@ export function HomePage() {
         <div className="gyami-collection-action"><Link className="button gyami-button--purple" to="/products">View all products <ArrowRight size={17} /></Link></div>
       </div></section></ScrollReveal>
 
-      <ScrollReveal><section className="gyami-philosophy" id="our-philosophy" aria-labelledby="philosophy-title"><div className="shell gyami-philosophy-grid"><div className="gyami-philosophy-image"><img src={brandBanner} alt="GYAMI Global brand identity and promise: Luxury in Every Touch" loading="lazy" decoding="async" /></div><div className="gyami-philosophy-copy"><p className="gyami-kicker">Our philosophy</p><h2 id="philosophy-title">Thoughtful beauty.<br />Refined experience.</h2><p>Premium beauty should combine modern cosmetic science with thoughtful formulation and exceptional presentation. We communicate with clarity—without exaggerated promises.</p><ul><li><Check /> Carefully selected cosmetic ingredients</li><li><Check /> Thoughtfully developed formulations</li><li><Check /> Premium packaging and presentation</li><li><Check /> Responsible, transparent communication</li></ul><a className="gyami-text-link" href="#our-story">Discover our story <ArrowRight size={16} /></a></div></div></section></ScrollReveal>
+      <ScrollReveal>
+        <section className="gyami-philosophy gyami-philosophy--v2" id="our-philosophy" aria-labelledby="philosophy-title">
+          <div className="shell gyami-philosophy-grid">
+            <div className="philo-stage">
+              <div className="philo-stage__halo" aria-hidden="true" />
+              <div className="philo-stage__card">
+                <img src={brandBanner} alt="GYAMI Global brand identity and promise: Luxury in Every Touch" loading="lazy" decoding="async" />
+              </div>
+              <span className="philo-stage__seal" aria-hidden="true"><Crown /><small>Luxury in<br />every touch</small></span>
+              <ul className="philo-pillars" aria-label="What GYAMI Global makes">
+                <li><span><Sparkles /></span>Cosmetic</li>
+                <li><span><Droplets /></span>Skin care</li>
+                <li><span><Home /></span>Home care</li>
+                <li><span><Car /></span>Car care</li>
+              </ul>
+            </div>
+            <div className="gyami-philosophy-copy">
+              <p className="gyami-kicker">Our philosophy</p>
+              <h2 id="philosophy-title">Thoughtful beauty. <em>Refined experience.</em></h2>
+              <p>Premium beauty should combine modern cosmetic science with thoughtful formulation and exceptional presentation. We communicate with clarity, without exaggerated promises.</p>
+              <ul className="philo-principles">
+                <li><span><Leaf /></span><div><strong>Selected ingredients</strong><small>Carefully chosen cosmetic ingredients</small></div></li>
+                <li><span><FlaskConical /></span><div><strong>Considered formulas</strong><small>Thoughtfully developed formulations</small></div></li>
+                <li><span><Gem /></span><div><strong>Premium presentation</strong><small>Packaging that feels like a gift</small></div></li>
+                <li><span><ShieldCheck /></span><div><strong>Honest communication</strong><small>Responsible and transparent, always</small></div></li>
+              </ul>
+              <a className="philo-cta" href="#our-story">Discover our story <ArrowRight size={16} /></a>
+            </div>
+          </div>
+        </section>
+      </ScrollReveal>
 
       <ScrollReveal><section className="gyami-pillars" aria-label="GYAMI principles"><div className="shell gyami-pillar-grid"><article><FlaskConical /><span>01</span><h3>Modern science</h3><p>Purposeful products designed around contemporary routines.</p></article><article><Gem /><span>02</span><h3>Refined design</h3><p>Distinctive purple and champagne-gold presentation.</p></article><article><ShieldCheck /><span>03</span><h3>Responsible beauty</h3><p>Clear communication and a commitment to continuous improvement.</p></article><article><Droplets /><span>04</span><h3>Daily ritual</h3><p>Elevating familiar moments of everyday personal care.</p></article></div></section></ScrollReveal>
 

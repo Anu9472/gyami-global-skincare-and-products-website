@@ -2867,3 +2867,61 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
 .pdp-lightbox > .pdp-lightbox__nav { position: static; }
 @media (max-width: 899px) { .pdp-lightbox > .pdp-lightbox__nav { position: absolute; } }
 .gallery-count { bottom: auto; top: 14px; }
+
+/* "Our philosophy" redesign (Dec 2026): a floating brand card with a gold
+   halo and seal, icon pillars for the four categories, and icon-led
+   principle cards in a 2 × 2 grid. */
+.gyami-philosophy--v2 { padding-block: clamp(64px, 7vw, 100px); }
+.gyami-philosophy--v2 .gyami-philosophy-grid { grid-template-columns: minmax(0, 1.05fr) minmax(0, .95fr); gap: clamp(36px, 5vw, 72px); }
+.philo-stage { position: relative; z-index: 1; display: grid; gap: 22px; padding: 18px 0 0; perspective: 1400px; }
+.philo-stage__halo { position: absolute; inset: -6% 4% 18%; z-index: -1; border-radius: 50%; background: radial-gradient(closest-side, rgba(232, 188, 98, .38), rgba(160, 70, 170, .18) 55%, transparent 75%); filter: blur(18px); animation: philo-glow 6s ease-in-out infinite; }
+.philo-stage__card { position: relative; padding: 10px; border-radius: 26px; background: linear-gradient(135deg, #f3d48a, #a5772c 38%, #f6dc98 62%, #8c6223); box-shadow: 0 40px 80px -28px rgba(0, 0, 0, .65), 0 0 0 1px rgba(255, 236, 190, .25), 0 0 60px rgba(229, 189, 101, .22); transform: rotateY(-7deg) rotateX(3deg); transform-style: preserve-3d; transition: transform .8s cubic-bezier(.22, 1, .36, 1); animation: philo-float 7s ease-in-out infinite; }
+.philo-stage:hover .philo-stage__card { transform: rotateY(0) rotateX(0) scale(1.015); }
+.philo-stage__card::after { content: ""; position: absolute; inset: 10px; border-radius: 18px; pointer-events: none; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .38) 48%, transparent 60%); background-size: 260% 100%; animation: philo-sheen 6.5s ease-in-out infinite; mix-blend-mode: soft-light; }
+.philo-stage__card img { display: block; width: 100%; height: auto; aspect-ratio: 2 / 1; object-fit: cover; border-radius: 18px; background: #fbf5ea; }
+.philo-stage__seal { position: absolute; top: -4px; right: -10px; width: 104px; height: 104px; display: grid; place-content: center; justify-items: center; gap: 2px; border-radius: 50%; color: #3a0d40; background: radial-gradient(circle at 35% 30%, #fff1c7, #e2b65c 55%, #a8772a); box-shadow: 0 14px 30px rgba(0, 0, 0, .4), inset 0 0 0 3px rgba(255, 255, 255, .35), inset 0 0 0 7px rgba(140, 98, 35, .35); text-align: center; animation: philo-spin-in 1.2s cubic-bezier(.22, 1, .36, 1) both; }
+.philo-stage__seal svg { width: 22px; height: 22px; }
+.philo-stage__seal small { font-family: 'Playfair Display', Georgia, serif; font-size: .7rem; font-style: italic; font-weight: 600; line-height: 1.1; }
+.philo-pillars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.philo-pillars li { display: grid; justify-items: center; gap: 8px; padding: 14px 8px 12px; border: 1px solid rgba(239, 207, 136, .18); border-radius: 16px; color: #fff3dc; background: linear-gradient(160deg, rgba(255, 255, 255, .09), rgba(255, 255, 255, .02)); font-size: .74rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; transition: transform .3s ease, border-color .3s ease, background .3s ease; }
+.philo-pillars li:hover { transform: translateY(-3px); border-color: rgba(239, 207, 136, .5); background: linear-gradient(160deg, rgba(232, 188, 98, .16), rgba(255, 255, 255, .03)); }
+.philo-pillars span, .philo-principles li > span { display: grid; place-items: center; border-radius: 50%; color: #2a0b30; background: linear-gradient(140deg, #f7dc97, #c99a45); box-shadow: 0 0 0 4px rgba(232, 188, 98, .14), 0 8px 18px rgba(0, 0, 0, .25); }
+.philo-pillars span { width: 40px; height: 40px; }
+.philo-pillars svg { width: 19px; height: 19px; }
+.gyami-philosophy--v2 .gyami-philosophy-copy h2 { margin: 10px 0 16px; font-size: clamp(2.1rem, 3.2vw, 3.3rem); line-height: 1.04; letter-spacing: -.03em; }
+.gyami-philosophy--v2 .gyami-philosophy-copy h2 em { display: block; color: transparent; background: linear-gradient(100deg, #f8dc95, #d9a64a 45%, #fff0c4 70%, #d9a64a); background-clip: text; -webkit-background-clip: text; font-style: italic; font-weight: 500; }
+.gyami-philosophy--v2 .gyami-philosophy-copy > p:not(.gyami-kicker) { max-width: 540px; margin: 0; font-size: .98rem; line-height: 1.75; }
+.philo-principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 26px 0 28px; padding: 0; list-style: none; }
+.gyami-philosophy--v2 .philo-principles li { display: flex; align-items: flex-start; gap: 12px; padding: 14px; border: 1px solid rgba(239, 207, 136, .16); border-radius: 16px; background: linear-gradient(150deg, rgba(255, 255, 255, .08), rgba(255, 255, 255, .015)); transition: transform .3s ease, border-color .3s ease, box-shadow .3s ease; }
+.gyami-philosophy--v2 .philo-principles li:hover { transform: translateY(-3px); border-color: rgba(239, 207, 136, .45); box-shadow: 0 16px 34px -18px rgba(0, 0, 0, .6); }
+.philo-principles li > span { flex: 0 0 auto; width: 36px; height: 36px; }
+.gyami-philosophy--v2 .philo-principles li svg { width: 17px; height: 17px; color: #2a0b30; filter: none; }
+.philo-principles strong { display: block; color: #fff7e8; font-size: .92rem; }
+.philo-principles small { display: block; margin-top: 3px; color: #cdb9d2; font-size: .8rem; line-height: 1.45; }
+.philo-cta { display: inline-flex; align-items: center; gap: 10px; padding: 12px 22px; border: 1px solid rgba(241, 206, 125, .7); border-radius: 999px; color: #2a0b30; background: linear-gradient(120deg, #f6d98f, #d4a24c); box-shadow: 0 12px 28px -10px rgba(212, 162, 76, .6); font-size: .8rem; font-weight: 800; letter-spacing: .14em; text-decoration: none; text-transform: uppercase; transition: transform .25s ease, box-shadow .25s ease; }
+.philo-cta:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -10px rgba(212, 162, 76, .75); }
+.philo-cta svg { transition: transform .25s ease; }
+.philo-cta:hover svg { transform: translateX(4px); }
+@keyframes philo-float { 0%, 100% { translate: 0 0; } 50% { translate: 0 -8px; } }
+@keyframes philo-glow { 0%, 100% { opacity: .75; scale: 1; } 50% { opacity: 1; scale: 1.05; } }
+@keyframes philo-sheen { 0%, 55% { background-position: 130% 0; } 100% { background-position: -130% 0; } }
+@keyframes philo-spin-in { from { opacity: 0; transform: rotate(-90deg) scale(.6); } to { opacity: 1; transform: none; } }
+@media (max-width: 980px) {
+  .gyami-philosophy--v2 .gyami-philosophy-grid { grid-template-columns: 1fr; }
+  .gyami-philosophy--v2 .philo-stage { order: 2; }
+  .philo-stage__card { transform: none; }
+}
+@media (max-width: 560px) {
+  .philo-principles { grid-template-columns: 1fr; gap: 10px; }
+  .philo-pillars { gap: 6px; }
+  .philo-pillars li { padding: 10px 4px; gap: 6px; font-size: .56rem; letter-spacing: .06em; border-radius: 12px; }
+  .philo-pillars span { width: 32px; height: 32px; }
+  .philo-pillars svg { width: 15px; height: 15px; }
+  .philo-stage__seal { width: 78px; height: 78px; right: -4px; top: -10px; }
+  .philo-stage__seal small { font-size: .56rem; }
+  .philo-stage__seal svg { width: 16px; height: 16px; }
+  .gyami-philosophy--v2 .gyami-philosophy-copy h2 { font-size: clamp(2rem, 9vw, 2.5rem); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .philo-stage__card, .philo-stage__halo, .philo-stage__card::after, .philo-stage__seal { animation: none; }
+}
