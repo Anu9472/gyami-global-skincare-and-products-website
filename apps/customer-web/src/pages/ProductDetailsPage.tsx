@@ -96,16 +96,16 @@ export function ProductDetailsPage() {
     [relatedQuery.data, product?.id],
   );
 
-  if (productQuery.isLoading) return <main className="page shell"><ProductDetailsSkeleton /></main>;
+  if (productQuery.isLoading) return <div className="page shell"><ProductDetailsSkeleton /></div>;
   if (productQuery.isError || !product) {
     return (
-      <main className="page shell">
+      <div className="page shell">
         <ErrorState
           message={productQuery.isError ? getErrorMessage(productQuery.error) : 'This product could not be found.'}
           onRetry={() => void productQuery.refetch()}
         />
         <Link className="back-link" to="/products"><ArrowLeft size={17} /> Browse all products</Link>
-      </main>
+      </div>
     );
   }
 
@@ -141,7 +141,7 @@ export function ProductDetailsPage() {
   };
 
   return (
-    <main className="page shell pdp-page">
+    <div className="page shell pdp-page">
       <nav className="pdp-breadcrumbs" aria-label="Breadcrumb">
         <Link to="/">Home</Link><ChevronRight aria-hidden="true" />
         <Link to={`/products?category=${encodeURIComponent(product.categoryId)}`}>{product.categoryName}</Link>
@@ -313,6 +313,6 @@ export function ProductDetailsPage() {
         </div>,
         document.body,
       )}
-    </main>
+    </div>
   );
 }

@@ -23,8 +23,8 @@ const highlights = [
 ] as const;
 
 export function ShippingPolicyPage() {
-  return <main className="policy-page">
+  return <div className="policy-page">
     <section className="policy-hero"><div className="shell"><p className="gyami-kicker">Customer care · India</p><h1>Shipping, delivery,<br />returns & refunds.</h1><p>Clear information for every GYAMI Global order—from checkout to delivery and eligible after-sales support.</p><div className="policy-highlights">{highlights.map(({ icon: Icon, title, copy }) => <article key={title}><Icon aria-hidden="true" /><strong>{title}</strong><span>{copy}</span></article>)}</div></div></section>
     <section className="shell policy-content"><div className="policy-intro"><ShieldCheck aria-hidden="true" /><div><h2>Our commitment</h2><p>Every order is carefully checked, securely packed and dispatched through recognised logistics partners. This policy applies to purchases made through our official website for delivery within India.</p></div></div><div className="policy-grid">{sections.map(([title, copy], index) => <article key={title}><span>{String(index + 1).padStart(2, '0')}</span><h2>{title}</h2><p>{copy}</p></article>)}</div><aside className="policy-support"><div><p className="gyami-kicker">Need assistance?</p><h2>We are here to help.</h2><p>We aim to acknowledge consumer complaints within 48 hours and resolve them within one month, in accordance with applicable requirements.</p></div><div><a href="mailto:gyamiglobal@gmail.com"><Mail /> gyamiglobal@gmail.com</a><a href="tel:+918806611432">+91 88066 11432</a></div></aside><p className="policy-note">GYAMI GLOBAL PRIVATE LIMITED may update this policy to reflect operational, logistics or legal changes. The latest version published here applies. These terms do not limit rights available under applicable consumer law.</p></section>
-  </main>;
+  </div>;
 }
