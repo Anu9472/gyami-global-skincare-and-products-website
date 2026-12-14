@@ -10,6 +10,7 @@ import {
   PaymentStatus,
   Prisma,
   ProductStatus,
+  ShipmentStatus,
   VendorStatus,
 } from "@prisma/client";
 import { randomUUID } from "node:crypto";
@@ -400,6 +401,56 @@ export class OrdersService {
       where: { id, vendorId },
     });
     if (!order) throw new NotFoundException("Vendor order not found");
+    return this.applyTransition(order, status);
+  }
+
+  /**
+   * Store-owner fulfilment: administrators move any order through
+   * packed, shipped (with courier and tracking number), delivered or cancelled.
+   */
+  async adminTransition(
+    id: string,
+    status: OrderStatus,
+    shipping: { courier?: string; awb?: string; trackingUrl?: string } = {},
+  ) {
+    const order = await this.prisma.vendorOrder.findUnique({ where: { id } });
+    if (!order) throw new NotFoundException("Order not found");
+    if (status === OrderStatus.SHIPPED && !shipping.awb?.trim())
+      throw new BadRequestException("Enter the courier tracking number to mark the order shipped");
+    const updated = await this.applyTransition(order, status);
+    const now = new Date();
+    if (status === OrderStatus.SHIPPED) {
+      const details = {
+        provider: shipping.courier?.trim() || "MANUAL",
+        awb: shipping.awb?.trim(),
+        trackingUrl: shipping.trackingUrl,
+        status: ShipmentStatus.IN_TRANSIT,
+        shippedAt: now,
+      };
+      await this.prisma.shipment.upsert({
+        where: { vendorOrderId: id },
+        create: { vendorOrderId: id, idempotencyKey: `manual:${id}`, ...details },
+        update: details,
+      });
+    } else if (status === OrderStatus.DELIVERED) {
+      await this.prisma.shipment.updateMany({
+        where: { vendorOrderId: id },
+        data: { status: ShipmentStatus.DELIVERED, deliveredAt: now },
+      });
+    } else if (status === OrderStatus.CANCELLED) {
+      await this.prisma.shipment.updateMany({
+        where: { vendorOrderId: id, status: { notIn: [ShipmentStatus.DELIVERED] } },
+        data: { status: ShipmentStatus.CANCELLED },
+      });
+    }
+    return updated;
+  }
+
+  private async applyTransition(
+    order: { id: string; status: OrderStatus; masterOrderId: string },
+    status: OrderStatus,
+  ) {
+    const id = order.id;
     if (!TRANSITIONS[order.status].includes(status))
       throw new BadRequestException(
         `Invalid transition from ${order.status} to ${status}`,

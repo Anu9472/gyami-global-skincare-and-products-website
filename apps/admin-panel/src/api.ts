@@ -1,3 +1,4 @@
+import { mockAdminRequest } from "./mockAdminApi";
 export interface Envelope<T> {
   success: boolean;
   data: T;
@@ -20,8 +21,10 @@ export interface Session {
   user: { id: string; email?: string; mobile?: string; role: string };
 }
 const key = "gyami.admin.session";
+/** Demo mode answers every request from labelled TEST data in the browser. */
+export const isDemoMode = import.meta.env.VITE_API_MODE === "mock";
 const rawBase: unknown = import.meta.env.VITE_API_BASE_URL;
-if (import.meta.env.PROD && typeof rawBase !== "string") {
+if (import.meta.env.PROD && !isDemoMode && typeof rawBase !== "string") {
   throw new Error(
     "Production admin panel requires VITE_API_BASE_URL to point to the marketplace API.",
   );
@@ -107,6 +110,11 @@ async function request<T>(
   init: RequestInit = {},
   retry = true,
 ): Promise<T> {
+  if (isDemoMode) {
+    const body = init.body instanceof FormData ? init.body : typeof init.body === "string" ? (JSON.parse(init.body) as unknown) : undefined;
+    const result = mockAdminRequest(path, init.method ?? "GET", body);
+    return Promise.resolve(structuredClone(result) as T);
+  }
   const token = sessions.get()?.accessToken;
   const isForm = init.body instanceof FormData;
   let response: Response;
@@ -153,6 +161,7 @@ export const api = {
     request<T>(path, { method: "POST", body }),
   delete: <T>(path: string) => request<T>(path, { method: "DELETE" }),
   download: async (path: string, filename: string) => {
+    if (isDemoMode) throw new Error("Downloads are turned off in demo mode.");
     const token = sessions.get()?.accessToken;
     const response = await fetch(`${base}${path}`, {
       headers: token ? { Authorization: `Bearer ${token}` } : {},

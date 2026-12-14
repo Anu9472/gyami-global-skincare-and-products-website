@@ -8,10 +8,7 @@ import {
 } from "react";
 import { api, sessions, type Session } from "./api";
 
-export const DEMO_ADMIN_CREDENTIALS = {
-  email: "admin@gyami.test",
-  password: "Demo@12345Secure",
-} as const;
+export { DEMO_ADMIN_CREDENTIALS } from "./demoCredentials";
 interface Auth {
   session: Session | null;
   login: (id: string, password: string) => Promise<void>;
