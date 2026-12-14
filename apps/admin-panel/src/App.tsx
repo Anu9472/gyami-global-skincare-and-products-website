@@ -25,6 +25,7 @@ import {
   X,
   Upload,
   Users,
+  Download,
 } from "lucide-react";
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
 import {
@@ -43,6 +44,7 @@ import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
 import { ProductEditor, type EditableProduct } from "./ProductEditor";
 import { FulfilmentActions } from "./FulfilmentActions";
+import { ExportCenter } from "./ExportCenter";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -60,6 +62,7 @@ const nav = [
   ["/notifications", "Notifications", Bell],
   ["/provider-events", "Provider events", FileClock],
   ["/reports", "Reports", BarChart3],
+  ["/export", "Export data", Download],
   ["/audit", "Audit logs", FileClock],
   ["/settings", "System status", Settings],
 ] as const;
@@ -1405,6 +1408,7 @@ export function App() {
           />
           <Route path="provider-events" element={<Resource kind="providerEvents" />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="export" element={<ExportCenter />} />
           <Route path="audit" element={<Resource kind="audit" />} />
           <Route path="settings" element={<System />} />
         </Route>
