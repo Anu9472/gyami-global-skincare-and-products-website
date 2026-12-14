@@ -3191,3 +3191,11 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 }
 .product-grid .stock-overlay { top: 12px; bottom: auto; left: auto; right: 12px; z-index: 3; }
 @media (max-width: 640px) { .product-grid .stock-overlay { top: 8px; right: 8px; padding: 4px 7px; font-size: .55rem; } .product-grid .discount-badge { display: none; } }
+
+/* Recovery screen when a page fails to load (e.g. right after a new deploy) */
+.app-recovery { max-width: 460px; margin: 18vh auto 0; padding: 28px 24px; text-align: center; color: #300536; }
+.app-recovery strong { color: #b57628; font-size: .72rem; letter-spacing: .18em; text-transform: uppercase; }
+.app-recovery h1 { margin: 10px 0 8px; font-family: 'Playfair Display', Georgia, serif; font-size: 1.6rem; }
+.app-recovery p { color: #675b67; line-height: 1.6; }
+.app-recovery-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
+.app-recovery-slow { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; color: #675b67; font-size: .9rem; }

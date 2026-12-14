@@ -13,7 +13,13 @@
     <title>GYAMI Global | Premium Skincare &amp; Beauty</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div id="boot-fallback" class="boot-fallback"><div><p>Loading GYAMI Global…</p><p class="boot-slow">Taking too long? <a href="">Tap here to reload</a></p></div></div></div>
+    <style>
+      #boot-fallback { display: grid; place-items: center; min-height: 100vh; font-family: system-ui, sans-serif; color: #300536; text-align: center; }
+      #boot-fallback .boot-slow { opacity: 0; animation: boot-reveal 0s 8s forwards; }
+      #boot-fallback a { color: #b57628; font-weight: 700; }
+      @keyframes boot-reveal { to { opacity: 1; } }
+    </style>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

@@ -5,6 +5,16 @@ import { BrowserRouter } from "react-router-dom";
 import { App } from "./App";
 import { AuthProvider } from "./auth";
 import "./styles.css";
+
+// After a new deploy an old cached page can ask for files that no longer
+// exist: reload once to pick up the current version.
+window.addEventListener("vite:preloadError", (event) => {
+  event.preventDefault();
+  const key = "gyami.admin.chunk-reload-at";
+  if (Date.now() - Number(sessionStorage.getItem(key) ?? 0) < 30000) return;
+  sessionStorage.setItem(key, String(Date.now()));
+  window.location.reload();
+});
 const client = new QueryClient({
   defaultOptions: { queries: { retry: 1, staleTime: 15000 } },
 });
