@@ -1,0 +1,213 @@
+/* Hero option: soft spotlight.
+   Product slides sit inside a large radial light drawn in the hero's own colours,
+   with the photo's edges dissolving into that light. The lifestyle slide is untouched. */
+
+.ritual-spotlight {
+  --spot-core: rgba(255, 244, 224, .96);
+  --spot-mid: rgba(236, 210, 240, .72);
+  --spot-edge: rgba(150, 82, 162, .28);
+  --spot-ring: rgba(226, 190, 118, .5);
+  --spot-accent: #9b672d;
+  position: absolute;
+  z-index: 2;
+  top: clamp(112px, 13vh, 140px);
+  right: clamp(24px, 6vw, 110px);
+  --spot-size: clamp(380px, 36vw, 540px);
+  width: var(--spot-size);
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: none;
+}
+.ritual-spotlight--citrus { --spot-core: rgba(255, 238, 210, .97); --spot-mid: rgba(250, 214, 178, .62); --spot-edge: rgba(214, 128, 64, .22); --spot-accent: #b4661c; }
+.ritual-spotlight--charcoal { --spot-core: rgba(250, 244, 252, .97); --spot-mid: rgba(222, 204, 232, .7); --spot-edge: rgba(112, 70, 128, .3); --spot-accent: #6d4a78; }
+.ritual-spotlight--haldi { --spot-core: rgba(255, 242, 210, .97); --spot-mid: rgba(244, 214, 160, .64); --spot-edge: rgba(196, 128, 40, .24); --spot-accent: #a8691b; }
+.ritual-spotlight--kesar { --spot-core: rgba(255, 240, 220, .97); --spot-mid: rgba(232, 200, 226, .68); --spot-edge: rgba(122, 50, 138, .3); --spot-accent: #8d5a1f; }
+
+.ritual-spotlight__stage {
+  position: relative;
+  width: var(--spot-size);
+  height: var(--spot-size);
+  flex: none;
+  display: grid;
+  place-items: center;
+}
+.ritual-spotlight__light {
+  position: absolute;
+  inset: -22%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, var(--spot-core) 0%, var(--spot-mid) 42%, var(--spot-edge) 68%, transparent 100%);
+  filter: blur(6px);
+  transition: background .5s ease;
+}
+.ritual-spotlight__ring {
+  position: absolute;
+  inset: 3%;
+  border: 1px solid var(--spot-ring);
+  border-radius: 50%;
+  box-shadow: 0 0 0 14px rgba(255, 246, 226, .06), 0 0 60px rgba(255, 228, 170, .18);
+}
+.ritual-spotlight__ring::after {
+  content: "";
+  position: absolute;
+  inset: -7%;
+  border: 1px solid rgba(255, 255, 255, .16);
+  border-radius: 50%;
+}
+.ritual-spotlight__photo {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--spot-size) * .86) !important;
+  height: calc(var(--spot-size) * .86) !important;
+  max-width: none;
+  object-fit: cover;
+  object-position: center 40%;
+  border-radius: 50%;
+  -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
+  filter: saturate(1.04) contrast(1.02);
+  animation: ritualSpotlightIn .7s cubic-bezier(.22, 1, .36, 1) both;
+}
+.ritual-spotlight--citrus .ritual-spotlight__photo { object-position: center 44%; }
+.ritual-spotlight__tag {
+  position: relative;
+  z-index: 2;
+  margin-top: 6px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  padding: 10px 26px 12px;
+  border: 1px solid rgba(255, 255, 255, .55);
+  border-radius: 999px;
+  color: #3d1744;
+  background: rgba(255, 251, 246, .86);
+  box-shadow: 0 14px 34px rgba(48, 10, 56, .16);
+  backdrop-filter: blur(14px);
+  text-align: center;
+}
+.ritual-spotlight__tag small { color: var(--spot-accent); font-size: .6rem; font-weight: 850; letter-spacing: .2em; text-transform: uppercase; }
+.ritual-spotlight__tag strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.15rem; font-weight: 600; letter-spacing: .01em; }
+
+@keyframes ritualSpotlightIn {
+  from { opacity: 0; transform: scale(.94); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Background and headline for product slides on desktop. */
+@media (min-width: 761px) {
+  .ritual-hero.ritual-hero--product-slide {
+    background:
+      radial-gradient(ellipse 60% 75% at 74% 52%, rgba(255, 246, 232, .55), transparent 70%),
+      linear-gradient(120deg, #fcf7fc 0%, #f4e8f6 42%, #e6d2ea 68%, #d7bfdd 100%);
+  }
+  .ritual-hero--product-slide .ritual-hero__photo-wash { background: linear-gradient(180deg, transparent 60%, rgba(60, 14, 68, .1)); }
+  .ritual-hero--product-slide .ritual-hero__botanicals { opacity: .45; }
+  .ritual-hero--product-slide::after { background: linear-gradient(180deg, transparent, rgba(60, 14, 68, .1)); }
+
+  .ritual-hero--product-slide .ritual-hero__layout { grid-template-columns: minmax(0, 1.1fr) minmax(360px, .9fr); }
+  .ritual-hero--product-slide .ritual-hero__edition { margin-bottom: 52px; letter-spacing: .2em; }
+  .ritual-hero--product-slide .ritual-hero__eyebrow { margin-bottom: 22px; letter-spacing: .26em; }
+  .ritual-hero--product-slide .ritual-hero__copy { width: 100%; }
+  .ritual-hero--product-slide .ritual-hero__copy h1 {
+    max-width: 12ch;
+    margin-bottom: 30px;
+    font-size: clamp(3.6rem, 6vw, 6.4rem);
+    line-height: 1.02;
+    letter-spacing: -.02em;
+  }
+  .ritual-hero--product-slide .ritual-hero__description { max-width: 34rem; line-height: 1.85; }
+  .ritual-hero--product-slide .ritual-hero__benefits { margin-top: 36px; gap: 12px; }
+  .ritual-hero--product-slide .ritual-hero__actions { margin-top: 40px; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ritual-spotlight { --spot-size: clamp(300px, 36vw, 400px); right: 3vw; }
+  .ritual-hero--product-slide .ritual-hero__copy { width: min(56%, 560px); }
+  .ritual-hero--product-slide .ritual-hero__copy h1 { font-size: clamp(3rem, 6vw, 4.4rem); }
+}
+
+@media (max-width: 760px) {
+  .ritual-spotlight { display: none; }
+
+  /* Mobile hero: the product floats in the same soft light instead of a framed card. */
+  .mobile-ritual__visual.mobile-ritual__visual--spotlight {
+    --spot-core: rgba(255, 244, 224, .96);
+    --spot-mid: rgba(236, 210, 240, .7);
+    --spot-ring: rgba(190, 146, 80, .45);
+    --spot-accent: #936a31;
+    height: auto;
+    padding-bottom: 6px;
+    overflow: visible;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    background: transparent;
+  }
+  .mobile-ritual__visual--citrus { --spot-core: rgba(255, 238, 210, .97); --spot-mid: rgba(250, 214, 178, .6); }
+  .mobile-ritual__visual--haldi { --spot-core: rgba(255, 242, 210, .97); --spot-mid: rgba(244, 214, 160, .62); }
+  .mobile-ritual__visual--spotlight .mobile-ritual__light {
+    position: absolute;
+    top: -10%;
+    left: 50%;
+    width: 125%;
+    aspect-ratio: 1;
+    border-radius: 50%;
+    background: radial-gradient(closest-side, var(--spot-core) 0%, var(--spot-mid) 45%, transparent 100%);
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .mobile-ritual__visual--spotlight .mobile-ritual__ring {
+    position: absolute;
+    top: calc(min(84vw, 340px) * .02);
+    left: 50%;
+    width: min(84vw, 340px);
+    aspect-ratio: 1;
+    border: 1px solid var(--spot-ring);
+    border-radius: 50%;
+    transform: translateX(-50%);
+    pointer-events: none;
+  }
+  .mobile-ritual__visual--spotlight img {
+    position: relative;
+    width: min(80vw, 324px);
+    height: auto;
+    aspect-ratio: 1;
+    margin-top: calc(min(84vw, 340px) * .02 + min(84vw, 340px) * .5 - min(80vw, 324px) * .5);
+    object-fit: cover;
+    object-position: center 40%;
+    border-radius: 50%;
+    -webkit-mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
+    mask-image: radial-gradient(closest-side, #000 52%, rgba(0, 0, 0, .62) 72%, rgba(0, 0, 0, .18) 88%, transparent 100%);
+    animation: ritualSpotlightIn .6s cubic-bezier(.22, 1, .36, 1) both;
+  }
+  .mobile-ritual__visual--spotlight .mobile-ritual__caption {
+    position: relative;
+    inset: auto;
+    margin-top: 14px;
+    display: grid;
+    justify-items: center;
+    gap: 3px;
+    padding: 8px 20px 9px;
+    border-radius: 999px;
+    font-family: 'Playfair Display', Georgia, serif;
+    font-size: 14px;
+    font-weight: 600;
+    letter-spacing: .01em;
+    box-shadow: 0 10px 24px rgba(66, 13, 74, .1);
+  }
+  .mobile-ritual__visual--spotlight .mobile-ritual__caption small {
+    color: var(--spot-accent);
+    font-family: inherit;
+    font-family: 'DM Sans', system-ui, sans-serif;
+    font-size: 8px;
+    font-weight: 800;
+    letter-spacing: .2em;
+    text-transform: uppercase;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ritual-spotlight__photo,
+  .mobile-ritual__visual--spotlight img { animation: none; }
+}

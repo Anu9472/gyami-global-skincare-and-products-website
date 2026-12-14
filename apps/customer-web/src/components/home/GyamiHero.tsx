@@ -51,9 +51,10 @@ export function GyamiHero() {
         <span className="mobile-ritual__rule" aria-hidden="true" />
         <p className="mobile-ritual__description">{heroCopy.description}</p>
       </div>
-      <div className={`mobile-ritual__visual ${isLifestyle ? 'mobile-ritual__visual--portrait' : ''}`}>
+      <div className={`mobile-ritual__visual ${isLifestyle ? 'mobile-ritual__visual--portrait' : `mobile-ritual__visual--spotlight mobile-ritual__visual--${visual.tone}`}`}>
+        {!isLifestyle && <><span className="mobile-ritual__light" aria-hidden="true" /><span className="mobile-ritual__ring" aria-hidden="true" /></>}
         <img key={visual.image} src={visual.image} alt={visual.name} decoding="async" />
-        <span className="mobile-ritual__caption">{visual.shortName}</span>
+        <span className="mobile-ritual__caption">{isLifestyle ? visual.shortName : <><small>Featured ritual</small>{visual.shortName}</>}</span>
       </div>
       <div className="mobile-ritual__footer">
         <ul className="mobile-ritual__benefits" aria-label="Charcoal facewash benefits"><li><Sparkles />{heroCopy.benefits[0]}</li><li><Droplets />{heroCopy.benefits[1]}</li><li><Leaf />{heroCopy.benefits[2]}</li></ul>
@@ -63,7 +64,16 @@ export function GyamiHero() {
     </section>
     <section className={`ritual-hero ritual-hero--${visual.tone} ${isLifestyle ? 'ritual-hero--lifestyle-slide' : 'ritual-hero--product-slide'}`} aria-labelledby="ritual-hero-title">
       <div className="ritual-hero__photography" aria-hidden="true">{isLifestyle && <img key={visual.image} src={visual.image} alt="" fetchPriority="high" decoding="async" />}<div className="ritual-hero__photo-wash" /><div className="ritual-hero__botanicals"><span /><span /><span /></div></div>
-      {!isLifestyle && <div className={`ritual-hero__featured-product ritual-hero__featured-product--${visual.tone}`} aria-live="polite"><span className="ritual-hero__featured-glow" aria-hidden="true" /><img className="ritual-hero__product-backdrop" src={visual.image} alt="" aria-hidden="true" decoding="async" /><img className="ritual-hero__product-subject" key={visual.image} src={visual.image} alt={visual.name} decoding="async" /><span className="ritual-hero__featured-label"><small>Featured ritual</small><strong>{visual.shortName}</strong></span></div>}
+      {!isLifestyle && (
+        <figure className={`ritual-spotlight ritual-spotlight--${visual.tone}`} aria-live="polite">
+          <div className="ritual-spotlight__stage">
+            <span className="ritual-spotlight__light" aria-hidden="true" />
+            <span className="ritual-spotlight__ring" aria-hidden="true" />
+            <img className="ritual-spotlight__photo" key={visual.image} src={visual.image} alt={visual.name} decoding="async" />
+          </div>
+          <figcaption className="ritual-spotlight__tag"><small>Featured ritual</small><strong>{visual.shortName}</strong></figcaption>
+        </figure>
+      )}
       <div className="shell ritual-hero__layout">
         <div className="ritual-hero__copy">
           <p className="ritual-hero__edition"><span>GYAMI skincare</span><i />Made for your daily ritual</p>
