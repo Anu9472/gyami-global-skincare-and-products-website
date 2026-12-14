@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { MemoryRouter } from "react-router-dom";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -11,7 +11,7 @@ describe("admin security", () => {
   });
   it("redirects protected routes to administrator login", async () => {
     render(
-      <MemoryRouter initialEntries={["/vendors"]}>
+      <MemoryRouter initialEntries={["/orders"]}>
         <AuthProvider>
           <QueryClientProvider client={new QueryClient()}>
             <App />
@@ -50,16 +50,12 @@ describe("admin security", () => {
 
 const routeCases = [
   ["/", "Marketplace overview"],
-  ["/vendors", "Vendors, KYC & inspections"],
-  ["/products", "Product moderation"],
+  ["/products", "Products"],
   ["/categories", "Categories"],
   ["/homepage", "Homepage hero"],
-  ["/orders", "Master orders"],
+  ["/orders", "Orders"],
   ["/payments", "Payments"],
   ["/shipments", "Shipments"],
-  ["/commission", "Commission configuration"],
-  ["/ledger", "Vendor ledger"],
-  ["/settlements", "Individual-order settlements"],
   ["/refunds", "Refunds"],
   ["/returns", "Return requests"],
   ["/replacements", "Replacements"],
@@ -71,6 +67,8 @@ const routeCases = [
   ["/audit", "Audit logs"],
   ["/settings", "System configuration"],
 ] as const;
+
+const removedVendorRoutes = ["/vendors", "/commission", "/ledger", "/settlements"] as const;
 
 describe("admin routes", () => {
   beforeEach(() => {
@@ -152,6 +150,24 @@ describe("admin routes", () => {
     ).toBeInTheDocument();
   });
 
+  it.each(removedVendorRoutes)("redirects the removed vendor page %s to the dashboard", async (path) => {
+    render(
+      <MemoryRouter initialEntries={[path]}>
+        <AuthProvider>
+          <QueryClientProvider
+            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+          >
+            <App />
+          </QueryClientProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("heading", { name: "Marketplace overview" }),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /vendor/i })).not.toBeInTheDocument();
+  });
+
   it("opens and closes the responsive navigation", async () => {
     const { container } = render(
       <MemoryRouter initialEntries={["/"]}>
@@ -181,7 +197,7 @@ describe("admin routes", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("offers an approved product a clear return-for-changes action", async () => {
+  it("lets the admin edit, hide or add products", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
@@ -232,159 +248,12 @@ describe("admin routes", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Return for changes" }),
+      await screen.findByRole("button", { name: "Hide from store" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /approve & verify/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /add product/i }));
+    expect(await screen.findByRole("heading", { name: "Add product" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/selling price/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/stock/i)).toBeInTheDocument();
   });
 });
-
-describe("physical inspection workflow", () => {
-  beforeEach(() => {
-    localStorage.setItem(
-      "gyami.admin.session",
-      JSON.stringify({
-        accessToken: "admin-access",
-        refreshToken: "admin-refresh",
-        user: { id: "admin", email: "admin@example.com", role: "ADMIN" },
-      }),
-    );
-  });
-
-  it("conducts a scheduled inspection and enables vendor approval after passing", async () => {
-    let inspectionStatus = "SCHEDULED";
-    let vendorStatus = "INSPECTION";
-    const documents = [
-      "PAN",
-      "AADHAAR",
-      "GST_CERTIFICATE",
-      "FSSAI_LICENSE",
-      "CANCELLED_CHEQUE",
-      "BUSINESS_REGISTRATION_PROOF",
-    ].map((type) => ({
-      id: type,
-      type,
-      status: "VERIFIED",
-      originalName: `${type}.pdf`,
-    }));
-    vi.stubGlobal(
-      "fetch",
-      vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
-        const url =
-          typeof input === "string"
-            ? input
-            : input instanceof URL
-              ? input.href
-              : input.url;
-        if (url.includes("/admin/inspections/inspection-1")) {
-          if (typeof init?.body !== "string") throw new Error("Missing request body");
-          const body = JSON.parse(init.body) as { status: string };
-          inspectionStatus = body.status;
-          if (body.status === "PASSED") vendorStatus = "PENDING";
-          return jsonResponse({ id: "inspection-1", status: body.status });
-        }
-        if (url.includes("/admin/vendors/vendor-1")) {
-          return jsonResponse({
-            id: "vendor-1",
-            businessName: "Test grocery",
-            ownerName: "Owner",
-            status: vendorStatus,
-            createdAt: "2026-09-20T10:00:00.000Z",
-            user: { email: "vendor@example.com" },
-            documents,
-            bankAccounts: [
-              {
-                id: "bank-1",
-                accountHolderName: "Owner",
-                bankName: "Bank",
-                accountNumberLast4: "1234",
-                ifsc: "BANK0001234",
-                status: "VERIFIED",
-              },
-            ],
-            inspections: [
-              {
-                id: "inspection-1",
-                status: inspectionStatus,
-                scheduledAt: "2026-09-21T10:00:00.000Z",
-                location: "Vendor premises",
-                documentsVerified: inspectionStatus === "PASSED",
-                premisesVerified: inspectionStatus === "PASSED",
-                qualityVerified: inspectionStatus === "PASSED",
-              },
-            ],
-            statusHistory: [],
-          });
-        }
-        return jsonResponse(
-          [
-            {
-              id: "vendor-1",
-              businessName: "Test grocery",
-              ownerName: "Owner",
-              status: vendorStatus,
-              createdAt: "2026-09-20T10:00:00.000Z",
-              user: { email: "vendor@example.com" },
-              _count: { products: 0, vendorOrders: 0 },
-            },
-          ],
-          { page: 1, limit: 20, total: 1, totalPages: 1 },
-        );
-      }),
-    );
-
-    render(
-      <MemoryRouter initialEntries={["/vendors"]}>
-        <AuthProvider>
-          <QueryClientProvider
-            client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
-          >
-            <App />
-          </QueryClientProvider>
-        </AuthProvider>
-      </MemoryRouter>,
-    );
-
-    fireEvent.click(await screen.findByRole("button", { name: "Review" }));
-    expect(
-      await screen.findByRole("button", { name: "Reschedule" }),
-    ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Cancel" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Approve vendor" })).toBeDisabled();
-    expect(screen.getByText("Approval is locked")).toBeInTheDocument();
-    expect(
-      screen.getByText(
-        "Complete the physical inspection and mark every required check as verified.",
-      ),
-    ).toBeInTheDocument();
-    fireEvent.click(
-      screen.getByRole("button", { name: "Conduct inspection" }),
-    );
-    expect(await screen.findByText("Inspection result")).toBeInTheDocument();
-    fireEvent.click(screen.getByLabelText("Documents physically verified"));
-    fireEvent.click(screen.getByLabelText("Business/location verified"));
-    fireEvent.click(screen.getByLabelText("Business activity verified"));
-    fireEvent.click(screen.getByLabelText("Quality/compliance checked"));
-    fireEvent.click(
-      screen.getByRole("button", { name: "Complete inspection" }),
-    );
-
-    await waitFor(() =>
-      expect(screen.getAllByText("READY")).toHaveLength(3),
-    );
-    expect(screen.getByRole("button", { name: "Approve vendor" })).toBeEnabled();
-  });
-});
-
-function jsonResponse(data: unknown, meta: Record<string, number> = {}) {
-  return Promise.resolve(
-    new Response(
-      JSON.stringify({
-        success: true,
-        data,
-        meta,
-        message: "Operation successful",
-      }),
-      { status: 200, headers: { "Content-Type": "application/json" } },
-    ),
-  );
-}

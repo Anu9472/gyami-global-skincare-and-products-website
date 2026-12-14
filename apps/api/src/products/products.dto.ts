@@ -60,6 +60,11 @@ export class UpdateProductDto {
   @IsOptional() @IsObject() specifications?: Record<string, string>;
 }
 
+/** Admin edits may change any field, including the stock level. */
+export class AdminUpdateProductDto extends UpdateProductDto {
+  @IsOptional() @Type(() => Number) @IsInt() @Min(0) stock?: number;
+}
+
 export class ProductQueryDto extends PaginationDto {
   @IsOptional() @IsString() search?: string;
   @IsOptional() @IsString() category?: string;

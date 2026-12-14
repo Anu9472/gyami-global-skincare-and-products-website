@@ -16,6 +16,7 @@ import type { RequestUser } from "../common/request-user";
 import { Roles } from "../common/roles.decorator";
 import { RolesGuard } from "../common/roles.guard";
 import {
+  AdminOrderStatusDto,
   CancelItemDto,
   CreateOrderDto,
   UpdateOrderStatusDto,
@@ -82,5 +83,12 @@ export class OrdersController {
       itemId,
       input.reason,
     );
+  }
+  @Patch("admin/vendor-orders/:id/status") @Roles(Role.ADMIN) adminStatus(
+    @Param("id", ParseUUIDPipe) id: string,
+    @Body() body: AdminOrderStatusDto,
+  ) {
+    const { status, ...shipping } = body;
+    return this.orders.adminTransition(id, status, shipping);
   }
 }

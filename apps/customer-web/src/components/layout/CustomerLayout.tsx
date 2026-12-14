@@ -13,7 +13,7 @@ export function CustomerLayout() {
 
   return (
     <div className={isLoginScreen ? 'app-shell app-shell--login' : 'app-shell'}>
-      {runtimeConfig.isMock && <div className="development-banner" role="status">Development adapter active — catalogue, account and checkout data are local mock responses.</div>}
+      {import.meta.env.DEV && runtimeConfig.isMock && <div className="development-banner" role="status">Development adapter active — catalogue, account and checkout data are local mock responses.</div>}
       <Header />
       <main id="main-content"><PageTransition transitionKey={`${location.pathname}${location.search}`} direction={navigationType === NavigationType.Pop ? 'back' : 'forward'}>{outlet}</PageTransition></main>
       {!isLoginScreen && <Footer />}

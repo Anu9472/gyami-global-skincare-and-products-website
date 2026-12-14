@@ -63,14 +63,8 @@
   filter: drop-shadow(0 0 .6px rgba(58, 22, 52, .55)) drop-shadow(0 1px 1.5px rgba(58, 22, 52, .28)) drop-shadow(-10px 16px 18px rgba(52, 18, 40, .22)) drop-shadow(0 30px 30px rgba(52, 18, 40, .2)) contrast(1.04);
   animation: float-enter .9s cubic-bezier(.22, 1, .36, 1) both, float-bob 6s ease-in-out .9s infinite;
 }
-.float-stage__label {
-  position: absolute; right: 2%; top: 14%; display: grid; gap: 2px; min-width: 140px;
-  padding: 11px 15px; border: 1px solid rgba(196, 145, 58, .35); border-radius: 14px;
-  color: #2c0a33; background: rgba(255, 252, 246, .78); box-shadow: 0 14px 34px rgba(60, 20, 50, .14);
-  backdrop-filter: blur(12px);
-}
-.float-stage__label small { color: #9b6a24; font-size: .58rem; font-weight: 800; letter-spacing: .15em; text-transform: uppercase; }
-.float-stage__label strong { font-size: .92rem; font-weight: 800; }
+/* Key-ingredient card from main, pinned beside the floating bottle. */
+.float-stage .float-stage__note { position: absolute; z-index: 4; top: 12%; right: -2%; bottom: auto; left: auto; }
 
 .float-stage__bottle { z-index: 2; }
 /* Natural ingredients resting around the bottle base, so the product's
@@ -138,7 +132,7 @@
   .ritual-hero--float-slide .ritual-hero__copy { max-width: 54%; }
   .float-stage--desktop { right: 0; width: 46vw; }
   .float-stage__bottle { height: min(56vh, 480px); }
-  .float-stage__label { display: none; }
+  .float-stage .float-stage__note { top: 6%; right: 0; }
 }
 
 /* ---------- Mobile hero ---------- */
@@ -163,9 +157,11 @@
   .float-stage--mobile .float-stage__ring { width: 64%; }
   .float-stage--mobile .float-stage__shadow { bottom: 5%; width: 40%; height: 20px; }
   .float-stage--mobile .float-stage__bottle { height: 86%; max-width: 74%; }
-  .float-stage--mobile .float-stage__label { right: 0; top: 6%; min-width: 0; padding: 7px 11px; border-radius: 12px; }
-  .float-stage--mobile .float-stage__label small { font-size: .5rem; }
-  .float-stage--mobile .float-stage__label strong { font-size: .74rem; }
+  .float-stage--mobile .float-stage__note { top: 2%; right: -6px; gap: 8px; padding: 5px 12px 5px 5px; }
+  .float-stage--mobile .float-stage__note img { width: 40px; height: 40px; border-width: 2px; }
+  .float-stage--mobile .float-stage__note small { font-size: .5rem; }
+  .float-stage--mobile .float-stage__note strong { font-size: .76rem; }
+  .float-stage--mobile .float-stage__note em { font-size: .62rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
