@@ -12,6 +12,7 @@ import {
   Menu,
   PackageCheck,
   Pencil,
+  Plus,
   RefreshCcw,
   RotateCcw,
   Settings,
@@ -24,6 +25,7 @@ import {
   X,
   Upload,
   Users,
+  Download,
 } from "lucide-react";
 import { Component, useEffect, useState, type ErrorInfo, type ReactNode } from "react";
 import {
@@ -36,10 +38,13 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { api, assetUrl, money, type Page } from "./api";
+import { api, assetUrl, isDemoMode, money, type Page } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
+import { ProductEditor, type EditableProduct } from "./ProductEditor";
+import { FulfilmentActions } from "./FulfilmentActions";
+import { ExportCenter } from "./ExportCenter";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -57,6 +62,7 @@ const nav = [
   ["/notifications", "Notifications", Bell],
   ["/provider-events", "Provider events", FileClock],
   ["/reports", "Reports", BarChart3],
+  ["/export", "Export data", Download],
   ["/audit", "Audit logs", FileClock],
   ["/settings", "System status", Settings],
 ] as const;
@@ -159,7 +165,7 @@ function Layout() {
             <Menu />
           </button>
           <div>
-            <small>SECURE ADMIN SESSION</small>
+            <small>{isDemoMode ? "DEMO MODE · TEST DATA, CHANGES ARE NOT SAVED" : "SECURE ADMIN SESSION"}</small>
             <strong>{session?.user.email ?? "Administrator"}</strong>
           </div>
         </header>
@@ -242,7 +248,7 @@ function Login() {
           />
         </label>
         {error && <span className="form-error">{error}</span>}
-        {import.meta.env.DEV && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
+        {(import.meta.env.DEV || isDemoMode) && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
         <button className="primary">Sign in securely</button>
       </form>
     </div>
@@ -334,22 +340,15 @@ function DashboardPage() {
     </>
   );
 }
-interface Product {
-  id: string;
-  name: string;
-  status: string;
-  productType: string;
-  price: string;
+interface Product extends EditableProduct {
   createdAt: string;
   approvedAt?: string;
   rejectionReason?: string;
   vendor: { businessName: string; status: string };
-  category: { name: string };
-  inventory?: { quantity: number; reserved: number };
-  images: Array<{ url: string }>;
 }
 function Products() {
   const [page, setPage] = useState(1);
+  const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const qc = useQueryClient();
   const q = useQuery({
     queryKey: ["admin-products", page],
@@ -363,22 +362,21 @@ function Products() {
       reason,
     }: {
       id: string;
-      type: "approve" | "reject";
+      type: "approve" | "reject" | "publish" | "unpublish";
       reason?: string;
     }) =>
-      type === "approve"
-        ? api.post(`/admin/products/${id}/approve`)
-        : api.post(`/admin/products/${id}/reject`, {
-            reason,
-          }),
+      type === "reject"
+        ? api.post(`/admin/products/${id}/reject`, { reason })
+        : api.post(`/admin/products/${id}/${type}`),
     onSuccess: () =>
       void qc.invalidateQueries({ queryKey: ["admin-products"] }),
   });
   return (
     <>
       <Head
-        title="Product moderation"
-        subtitle="Review classification, pricing, media and inventory before publication."
+        title="Products"
+        subtitle="Add, edit and publish the products shown on your storefront."
+        action={<button className="primary" onClick={() => setEditing(null)}><Plus aria-hidden="true" /> Add product</button>}
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="products">
@@ -402,36 +400,19 @@ function Products() {
                 {p.status === "APPROVED" && <span className="admin-product-verification"><BadgeCheck aria-hidden="true" /><span><strong>Official GYAMI Global product</strong><small>{p.approvedAt ? `Verified ${new Date(p.approvedAt).toLocaleDateString("en-IN")}` : "Administrator approved"}</small></span></span>}
               </div>
               <Status value={p.status} />
-              {(p.status === "PENDING_APPROVAL" || p.status === "APPROVED") && (
-                <div>
-                  <button
-                    className="danger"
-                    onClick={() => {
-                      const reason = prompt(
-                        p.status === "APPROVED"
-                          ? "Reason to return this approved product for changes"
-                          : "Product rejection reason",
-                      );
-                      if (reason?.trim())
-                        action.mutate({
-                          id: p.id,
-                          type: "reject",
-                          reason: reason.trim(),
-                        });
-                    }}
-                  >
-                    {p.status === "APPROVED" ? "Return for changes" : "Reject"}
-                  </button>
-                  {p.status === "PENDING_APPROVAL" && (
-                    <button
-                      className="primary"
-                      onClick={() => action.mutate({ id: p.id, type: "approve" })}
-                    >
-                      <BadgeCheck aria-hidden="true" /> Approve &amp; verify
-                    </button>
-                  )}
-                </div>
-              )}
+              <div className="product-actions">
+                <button className="secondary" onClick={() => setEditing(p)}><Pencil aria-hidden="true" /> Edit</button>
+                {p.status === "APPROVED" ? (
+                  <button className="secondary" onClick={() => action.mutate({ id: p.id, type: "unpublish" })}>Hide from store</button>
+                ) : p.status === "PENDING_APPROVAL" ? (
+                  <>
+                    <button className="danger" onClick={() => { const reason = prompt("Reason for returning this product"); if (reason?.trim()) action.mutate({ id: p.id, type: "reject", reason: reason.trim() }); }}>Reject</button>
+                    <button className="primary" onClick={() => action.mutate({ id: p.id, type: "approve" })}><BadgeCheck aria-hidden="true" /> Approve</button>
+                  </>
+                ) : (
+                  <button className="primary" onClick={() => action.mutate({ id: p.id, type: "publish" })}>Publish</button>
+                )}
+              </div>
             </article>
           ))}
         </div>
@@ -444,6 +425,7 @@ function Products() {
         )}
         {action.error && <p className="form-error">{action.error.message}</p>}
       </Async>
+      {editing !== undefined && <ProductEditor product={editing} onClose={() => setEditing(undefined)} />}
     </>
   );
 }
@@ -642,8 +624,8 @@ function Orders() {
   return (
     <>
       <Head
-        title="Master orders"
-        subtitle="Every customer order with its fulfilment and shipment status."
+        title="Orders"
+        subtitle="Confirm, pack, ship and deliver customer orders."
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="orders">
@@ -680,6 +662,7 @@ function Orders() {
                       "No shipment"
                     )}
                   </span>
+                  <FulfilmentActions id={v.id} status={v.status} />
                 </div>
               ))}
             </article>
@@ -1425,6 +1408,7 @@ export function App() {
           />
           <Route path="provider-events" element={<Resource kind="providerEvents" />} />
           <Route path="reports" element={<Reports />} />
+          <Route path="export" element={<ExportCenter />} />
           <Route path="audit" element={<Resource kind="audit" />} />
           <Route path="settings" element={<System />} />
         </Route>

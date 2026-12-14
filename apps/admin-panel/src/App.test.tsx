@@ -50,10 +50,10 @@ describe("admin security", () => {
 
 const routeCases = [
   ["/", "Marketplace overview"],
-  ["/products", "Product moderation"],
+  ["/products", "Products"],
   ["/categories", "Categories"],
   ["/homepage", "Homepage hero"],
-  ["/orders", "Master orders"],
+  ["/orders", "Orders"],
   ["/payments", "Payments"],
   ["/shipments", "Shipments"],
   ["/refunds", "Refunds"],
@@ -197,7 +197,7 @@ describe("admin routes", () => {
     expect(document.body.style.overflow).toBe("");
   });
 
-  it("offers an approved product a clear return-for-changes action", async () => {
+  it("lets the admin edit, hide or add products", async () => {
     vi.stubGlobal(
       "fetch",
       vi.fn((input: RequestInfo | URL) => {
@@ -248,8 +248,12 @@ describe("admin routes", () => {
     );
 
     expect(
-      await screen.findByRole("button", { name: "Return for changes" }),
+      await screen.findByRole("button", { name: "Hide from store" }),
     ).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /approve & verify/i })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /edit/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /add product/i }));
+    expect(await screen.findByRole("heading", { name: "Add product" })).toBeInTheDocument();
+    expect(screen.getByLabelText(/selling price/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/stock/i)).toBeInTheDocument();
   });
 });
