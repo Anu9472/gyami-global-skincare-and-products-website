@@ -3140,3 +3140,12 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .gyami-stock-pill { position: absolute; left: 12px; bottom: 12px; z-index: 3; padding: 5px 10px; border: 1px solid rgba(232, 194, 111, .55); border-radius: 999px; color: #fff8ec; background: rgba(43, 4, 52, .82); backdrop-filter: blur(6px); font-size: .62rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
 .stock-overlay { left: 12px; right: auto; border: 1px solid rgba(232, 194, 111, .55); border-radius: 999px; background: rgba(43, 4, 52, .85); letter-spacing: .06em; text-transform: uppercase; font-size: .62rem; }
 .pdp-stock--out, .pdp-stock.is-out { color: #a3313f; }
+/* Medium size: 3 per row (two full rows of 3), about 350px cards */
+@media (min-width: 1100px) {
+  .gyami-collection .gyami-product-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); max-width: 1100px; margin-inline: auto; gap: 22px 22px; }
+  .gyami-collection .gyami-product-grid > * { flex: none; }
+}
+.gyami-collection .gyami-product-card .gyami-product-info { padding: 14px 18px 16px; }
+.gyami-collection .gyami-product-card .gyami-product-info h3 { font-size: 1.08rem; }
+.gyami-collection .gyami-product-card .gyami-product-price strong { font-size: 1.15rem; }
+.gyami-collection .gyami-stock-pill { font-size: .66rem; }
