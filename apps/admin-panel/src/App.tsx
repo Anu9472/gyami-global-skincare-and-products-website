@@ -4,10 +4,7 @@ import {
   BarChart3,
   Bell,
   Boxes,
-  Building2,
-  ClipboardCheck,
   FileClock,
-  FileText,
   Gavel,
   Image as ImageIcon,
   Layers3,
@@ -15,7 +12,6 @@ import {
   Menu,
   PackageCheck,
   Pencil,
-  ReceiptIndianRupee,
   RefreshCcw,
   RotateCcw,
   Settings,
@@ -46,7 +42,6 @@ import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
 const nav = [
   ["/", "Dashboard", BarChart3],
-  ["/vendors", "Vendors & KYC", Building2],
   ["/customers", "Customers", Users],
   ["/products", "Products", ShoppingBag],
   ["/categories", "Categories", Layers3],
@@ -54,9 +49,6 @@ const nav = [
   ["/orders", "Orders", PackageCheck],
   ["/payments", "Payments", WalletCards],
   ["/shipments", "Shipments", Truck],
-  ["/commission", "Commission", ReceiptIndianRupee],
-  ["/ledger", "Vendor ledger", FileText],
-  ["/settlements", "Settlements", ClipboardCheck],
   ["/refunds", "Refunds", RefreshCcw],
   ["/returns", "Returns", RotateCcw],
   ["/replacements", "Replacements", Boxes],
@@ -212,7 +204,7 @@ function Login() {
             Scale impact.
           </h1>
           <p>
-            Secure oversight for vendors, fulfilment, finance and customer
+            Secure oversight for products, fulfilment, finance and customer
             experience.
           </p>
         </div>
@@ -276,6 +268,15 @@ interface Dashboard {
   failedProviderEvents: number;
   processingProviderEvents: number;
 }
+/** Vendor-marketplace figures that GYAMI Global no longer shows to administrators. */
+const hiddenVendorMetrics = new Set([
+  "vendors",
+  "activeVendors",
+  "pendingVendors",
+  "vendorOrders",
+  "commission",
+  "settlements",
+]);
 function DashboardPage() {
   const q = useQuery({
     queryKey: ["admin-dashboard"],
@@ -290,7 +291,7 @@ function DashboardPage() {
       <Async query={q}>
         {q.data && (
           <div className="metrics">
-            {Object.entries(q.data).map(([key, value]) => (
+            {Object.entries(q.data).filter(([key]) => !hiddenVendorMetrics.has(key)).map(([key, value]) => (
               <article key={key}>
                 <span>{key.replace(/([A-Z])/g, " $1")}</span>
                 <strong>{value}</strong>
@@ -300,23 +301,22 @@ function DashboardPage() {
         )}
         <div className="grid">
           <section className="card">
-            <h2>Approval workflow</h2>
+            <h2>Product approval</h2>
             <p>
-              Review KYC and inspection evidence before approving vendors.
-              Product approval remains blocked until vendor approval.
+              Review classification, pricing, media and inventory before a
+              product is published on the storefront.
             </p>
-            <Link className="primary" to="/vendors">
-              Review vendor applications
+            <Link className="primary" to="/products">
+              Review products
             </Link>
           </section>
           <section className="card">
-            <h2>Financial controls</h2>
+            <h2>Refunds and returns</h2>
             <p>
-              Commission, refunds and settlements are calculated and persisted
-              by the backend.
+              Refunds and returns are calculated and persisted by the backend.
             </p>
-            <Link className="secondary" to="/settlements">
-              Open settlements
+            <Link className="secondary" to="/refunds">
+              Open refunds
             </Link>
           </section>
           <section className="card">
@@ -332,835 +332,6 @@ function DashboardPage() {
         </div>
       </Async>
     </>
-  );
-}
-interface Vendor {
-  id: string;
-  businessName: string;
-  ownerName: string;
-  status: string;
-  createdAt: string;
-  user: { email?: string; mobile?: string };
-  documents?: Array<{
-    id: string;
-    type: string;
-    status: string;
-    originalName: string;
-    rejectionReason?: string;
-  }>;
-  bankAccounts?: Array<{
-    id: string;
-    accountHolderName: string;
-    bankName: string;
-    accountNumberLast4: string;
-    ifsc: string;
-    status: string;
-  }>;
-  inspections?: Array<{
-    id: string;
-    status: string;
-    scheduledAt: string;
-    inspectedAt?: string;
-    location?: string;
-    remarks?: string;
-    checklist?: { businessActivityVerified?: boolean };
-    inspector?: { email?: string; mobile?: string };
-    documentsVerified?: boolean;
-    premisesVerified?: boolean;
-    qualityVerified?: boolean;
-  }>;
-  statusHistory?: Array<{
-    id: string;
-    toStatus: string;
-    reason?: string;
-    createdAt: string;
-  }>;
-  _count?: { documents: number; products: number; vendorOrders: number };
-}
-function VendorsPage() {
-  const [page, setPage] = useState(1);
-  const [selected, setSelected] = useState<string>();
-  const q = useQuery({
-    queryKey: ["admin-vendors", page],
-    queryFn: () =>
-      api.get<Page<Vendor>>(`/admin/vendors?page=${page}&limit=20`),
-  });
-  return (
-    <>
-      <Head
-        title="Vendors, KYC & inspections"
-        subtitle="Review identity, licences, banking and physical verification before approval."
-      />
-      <Async query={q} empty={!q.data?.data.length}>
-        <Table
-          columns={[
-            "Business",
-            "Owner",
-            "Contact",
-            "Products",
-            "Orders",
-            "Status",
-            "",
-          ]}
-          rows={
-            q.data?.data.map((v) => [
-              v.businessName,
-              v.ownerName,
-              v.user.email ?? v.user.mobile ?? "—",
-              v._count?.products ?? 0,
-              v._count?.vendorOrders ?? 0,
-              <Status value={v.status} />,
-              <button onClick={() => setSelected(v.id)}>Review</button>,
-            ]) ?? []
-          }
-        />
-        {q.data && (
-          <Pager
-            page={page}
-            total={q.data.meta.totalPages}
-            onChange={setPage}
-          />
-        )}
-      </Async>
-      {selected && (
-        <VendorDrawer id={selected} close={() => setSelected(undefined)} />
-      )}
-    </>
-  );
-}
-function VendorDrawer({ id, close }: { id: string; close: () => void }) {
-  const qc = useQueryClient();
-  const [showSchedule, setShowSchedule] = useState(false);
-  const [scheduledAt, setScheduledAt] = useState("");
-  const [inspectionLocation, setInspectionLocation] = useState("");
-  const [showSuspend, setShowSuspend] = useState(false);
-  const [suspensionReason, setSuspensionReason] = useState("OTHER");
-  const [suspensionDetails, setSuspensionDetails] = useState("");
-  const q = useQuery({
-    queryKey: ["admin-vendor", id],
-    queryFn: () => api.get<Vendor>(`/admin/vendors/${id}`),
-  });
-  const action = useMutation({
-    mutationFn: ({ path, body }: { path: string; body?: unknown }) =>
-      api.post(path, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["admin-vendor", id] });
-      void qc.invalidateQueries({ queryKey: ["admin-vendors"] });
-    },
-  });
-  const verify = useMutation({
-    mutationFn: ({
-      documentId,
-      status,
-      reason,
-    }: {
-      documentId: string;
-      status: string;
-      reason?: string;
-    }) =>
-      api.patch(`/admin/vendor-documents/${documentId}/verify`, {
-        status,
-        rejectionReason: reason,
-      }),
-    onSuccess: () =>
-      void qc.invalidateQueries({ queryKey: ["admin-vendor", id] }),
-  });
-  const patch = useMutation({
-    mutationFn: ({ path, body }: { path: string; body: unknown }) =>
-      api.patch(path, body),
-    onSuccess: () => {
-      void qc.invalidateQueries({ queryKey: ["admin-vendor", id] });
-      void qc.invalidateQueries({ queryKey: ["admin-vendors"] });
-    },
-  });
-  const schedule = useMutation({
-    mutationFn: () =>
-      api.post(`/admin/vendors/${id}/inspection`, {
-        scheduledAt: new Date(scheduledAt).toISOString(),
-        location: inspectionLocation.trim(),
-        checklist: {},
-      }),
-    onSuccess: () => {
-      setShowSchedule(false);
-      setScheduledAt("");
-      setInspectionLocation("");
-      void qc.invalidateQueries({ queryKey: ["admin-vendor", id] });
-      void qc.invalidateQueries({ queryKey: ["admin-vendors"] });
-    },
-  });
-  const mutationError =
-    action.error ?? verify.error ?? patch.error ?? schedule.error;
-  const requiredDocuments = [
-    "PAN",
-    "AADHAAR",
-    "GST_CERTIFICATE",
-    "FSSAI_LICENSE",
-    "CANCELLED_CHEQUE",
-    "BUSINESS_REGISTRATION_PROOF",
-  ];
-  const documentsReady = requiredDocuments.every((type) =>
-    q.data?.documents?.some(
-      (document) => document.type === type && document.status === "VERIFIED",
-    ),
-  );
-  const bankReady =
-    q.data?.bankAccounts?.some((bank) => bank.status === "VERIFIED") ?? false;
-  const inspectionReady =
-    q.data?.inspections?.some(
-      (inspection) =>
-        inspection.status === "PASSED" &&
-        inspection.documentsVerified &&
-        inspection.premisesVerified &&
-        inspection.qualityVerified,
-    ) ?? false;
-  const approvalReady =
-    documentsReady &&
-    bankReady &&
-    inspectionReady &&
-    q.data?.status === "PENDING";
-  const hasActiveInspection =
-    q.data?.inspections?.some((inspection) =>
-      ["SCHEDULED", "IN_PROGRESS", "NEEDS_ACTION", "NEEDS_REVIEW"].includes(
-        inspection.status,
-      ),
-    ) ?? false;
-  const approvalBlockers = [
-    !documentsReady ? "Verify every required KYC document." : undefined,
-    !bankReady ? "Verify the vendor bank account." : undefined,
-    !inspectionReady
-      ? hasActiveInspection
-        ? "Complete the physical inspection and mark every required check as verified."
-        : "Schedule and pass the physical inspection."
-      : undefined,
-    inspectionReady && q.data?.status !== "PENDING"
-      ? "Refresh the vendor record so its status can move to pending approval."
-      : undefined,
-  ].filter((message): message is string => Boolean(message));
-  return (
-    <div className="drawer-bg">
-      <aside className="drawer">
-        <button className="close" onClick={close}>
-          <X />
-        </button>
-        <Async query={q}>
-          {q.data && (
-            <>
-              <small>VENDOR REVIEW</small>
-              <h2>{q.data.businessName}</h2>
-              <Status value={q.data.status} />
-              <p>
-                {q.data.ownerName} · {q.data.user.email ?? q.data.user.mobile}
-              </p>
-              <h3>KYC documents</h3>
-              {q.data.documents?.map((d) => (
-                <div className="review-row" key={d.id}>
-                  <div>
-                    <strong>{d.type.replaceAll("_", " ")}</strong>
-                    <small>{d.originalName}</small>
-                  </div>
-                  <Status value={d.status} />
-                  <button
-                    onClick={() =>
-                      void api
-                        .download(
-                          `/vendor-documents/${d.id}/download`,
-                          d.originalName,
-                        )
-                        .catch((error: unknown) =>
-                          alert(
-                            error instanceof Error
-                              ? error.message
-                              : "Document download failed",
-                          ),
-                        )
-                    }
-                  >
-                    Download
-                  </button>
-                  {d.status !== "VERIFIED" && (
-                    <>
-                      <button
-                        onClick={() =>
-                          verify.mutate({
-                            documentId: d.id,
-                            status: "VERIFIED",
-                          })
-                        }
-                      >
-                        Verify
-                      </button>
-                      <button
-                        className="danger"
-                        onClick={() => {
-                          const reason = prompt("Document rejection reason");
-                          if (reason)
-                            verify.mutate({
-                              documentId: d.id,
-                              status: "REJECTED",
-                              reason,
-                            });
-                        }}
-                      >
-                        Reject
-                      </button>
-                    </>
-                  )}
-                </div>
-              ))}
-              <h3>Bank verification</h3>
-              {q.data.bankAccounts?.length ? (
-                q.data.bankAccounts.map((bank) => (
-                  <div className="review-row" key={bank.id}>
-                    <div>
-                      <strong>{bank.bankName}</strong>
-                      <small>
-                        {bank.accountHolderName} · ••••{bank.accountNumberLast4} ·{" "}
-                        {bank.ifsc}
-                      </small>
-                    </div>
-                    <Status value={bank.status} />
-                    {bank.status !== "VERIFIED" && (
-                      <>
-                        <button
-                          onClick={() =>
-                            patch.mutate({
-                              path: `/admin/vendor-bank-accounts/${bank.id}/verify`,
-                              body: { status: "VERIFIED" },
-                            })
-                          }
-                        >
-                          Verify
-                        </button>
-                        <button
-                          className="danger"
-                          onClick={() => {
-                            const reason = prompt(
-                              "Bank verification rejection reason",
-                            );
-                            if (reason)
-                              patch.mutate({
-                                path: `/admin/vendor-bank-accounts/${bank.id}/verify`,
-                                body: { status: "REJECTED", reason },
-                              });
-                          }}
-                        >
-                          Reject
-                        </button>
-                      </>
-                    )}
-                  </div>
-                ))
-              ) : (
-                <p className="muted">No bank account submitted.</p>
-              )}
-              <h3>Inspections</h3>
-              {q.data.inspections?.length ? (
-                q.data.inspections.map((i) => (
-                  <InspectionEditor
-                    key={i.id}
-                    inspection={i}
-                    pending={patch.isPending}
-                    onSave={(body, onSuccess) =>
-                      patch.mutate(
-                        {
-                          path: `/admin/inspections/${i.id}`,
-                          body,
-                        },
-                        { onSuccess },
-                      )
-                    }
-                  />
-                ))
-              ) : (
-                <p className="muted">No inspection scheduled.</p>
-              )}
-              {showSchedule && !hasActiveInspection ? (
-                <form
-                  className="stack-form"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    if (scheduledAt && inspectionLocation.trim())
-                      schedule.mutate();
-                  }}
-                >
-                  <label>
-                    Inspection date and time
-                    <input
-                      type="datetime-local"
-                      required
-                      value={scheduledAt}
-                      onChange={(event) => setScheduledAt(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    Inspection location
-                    <input
-                      required
-                      value={inspectionLocation}
-                      onChange={(event) =>
-                        setInspectionLocation(event.target.value)
-                      }
-                    />
-                  </label>
-                  <div className="form-actions">
-                    <button type="button" onClick={() => setShowSchedule(false)}>
-                      Cancel
-                    </button>
-                    <button className="primary" disabled={schedule.isPending}>
-                      {schedule.isPending ? "Scheduling…" : "Schedule"}
-                    </button>
-                  </div>
-                </form>
-              ) : !hasActiveInspection ? (
-                <button onClick={() => setShowSchedule(true)}>
-                  Schedule inspection
-                </button>
-              ) : null}
-              <h3>Approval readiness</h3>
-              <div className="readiness">
-                <span>
-                  <Status value={documentsReady ? "READY" : "INCOMPLETE"} />
-                  Required KYC documents
-                </span>
-                <span>
-                  <Status value={bankReady ? "READY" : "INCOMPLETE"} />
-                  Verified bank account
-                </span>
-                <span>
-                  <Status value={inspectionReady ? "READY" : "INCOMPLETE"} />
-                  Passed physical inspection
-                </span>
-              </div>
-              <h3>Status history</h3>
-              {q.data.statusHistory?.map((h) => (
-                <div className="history" key={h.id}>
-                  <Status value={h.toStatus} />
-                  <span>{h.reason}</span>
-                  <time>{new Date(h.createdAt).toLocaleString("en-IN")}</time>
-                </div>
-              ))}
-              {mutationError && (
-                <p className="form-error">{mutationError.message}</p>
-              )}
-              {showSuspend && (
-                <form
-                  className="stack-form"
-                  onSubmit={(event) => {
-                    event.preventDefault();
-                    action.mutate(
-                      {
-                        path: `/admin/vendors/${id}/suspend`,
-                        body: {
-                          reason: suspensionReason,
-                          details: suspensionDetails.trim() || undefined,
-                        },
-                      },
-                      { onSuccess: () => setShowSuspend(false) },
-                    );
-                  }}
-                >
-                  <label>
-                    Suspension reason
-                    <select
-                      value={suspensionReason}
-                      onChange={(event) =>
-                        setSuspensionReason(event.target.value)
-                      }
-                    >
-                      <option value="LICENSE_EXPIRED">License expired</option>
-                      <option value="LICENSE_SUSPENDED">License suspended</option>
-                      <option value="COUNTERFEIT_PRODUCT">
-                        Counterfeit product
-                      </option>
-                      <option value="REPEATED_QUALITY_COMPLAINTS">
-                        Repeated quality complaints
-                      </option>
-                      <option value="AGREEMENT_BREACH">Agreement breach</option>
-                      <option value="OTHER">Other</option>
-                    </select>
-                  </label>
-                  <label>
-                    Details
-                    <textarea
-                      value={suspensionDetails}
-                      onChange={(event) =>
-                        setSuspensionDetails(event.target.value)
-                      }
-                    />
-                  </label>
-                  <div className="form-actions">
-                    <button type="button" onClick={() => setShowSuspend(false)}>
-                      Cancel
-                    </button>
-                    <button className="danger" disabled={action.isPending}>
-                      {action.isPending ? "Suspending…" : "Confirm suspension"}
-                    </button>
-                  </div>
-                </form>
-              )}
-              {!approvalReady &&
-                !["APPROVED", "SUSPENDED"].includes(q.data.status) && (
-                <div
-                  className="approval-guidance"
-                  id={`vendor-approval-help-${id}`}
-                  role="status"
-                >
-                  <strong>Approval is locked</strong>
-                  <span>{approvalBlockers[0]}</span>
-                </div>
-                )}
-              <footer>
-                {q.data.status === "APPROVED" ? (
-                  <>
-                    <span className="approved-note">Vendor is approved</span>
-                    <button className="danger" onClick={() => setShowSuspend(true)}>
-                      Suspend
-                    </button>
-                  </>
-                ) : q.data.status === "SUSPENDED" ? (
-                  <span className="approved-note">Vendor is suspended</span>
-                ) : (
-                  <>
-                    <button
-                      className="danger"
-                      onClick={() => {
-                        const reason = prompt("Rejection reason");
-                        if (reason?.trim())
-                          action.mutate({
-                            path: `/admin/vendors/${id}/reject`,
-                            body: { reason: reason.trim() },
-                          });
-                      }}
-                    >
-                      Reject
-                    </button>
-                    <button
-                      className="primary"
-                      disabled={!approvalReady || action.isPending}
-                      aria-describedby={
-                        approvalReady ? undefined : `vendor-approval-help-${id}`
-                      }
-                      title={
-                        approvalReady
-                          ? "Approve vendor"
-                          : "Complete KYC, bank verification and physical inspection first"
-                      }
-                      onClick={() =>
-                        action.mutate({ path: `/admin/vendors/${id}/approve` })
-                      }
-                    >
-                      {action.isPending ? "Approving…" : "Approve vendor"}
-                    </button>
-                  </>
-                )}
-              </footer>
-            </>
-          )}
-        </Async>
-      </aside>
-    </div>
-  );
-}
-function InspectionEditor({
-  inspection,
-  pending,
-  onSave,
-}: {
-  inspection: NonNullable<Vendor["inspections"]>[number];
-  pending: boolean;
-  onSave: (body: Record<string, unknown>, onSuccess?: () => void) => void;
-}) {
-  const [mode, setMode] = useState<"summary" | "reschedule" | "cancel">(
-    "summary",
-  );
-  const [result, setResult] = useState("PASSED");
-  const [remarks, setRemarks] = useState(inspection.remarks ?? "");
-  const [rescheduledAt, setRescheduledAt] = useState("");
-  const [location, setLocation] = useState(inspection.location ?? "");
-  const [documentsVerified, setDocumentsVerified] = useState(
-    inspection.documentsVerified ?? false,
-  );
-  const [premisesVerified, setPremisesVerified] = useState(
-    inspection.premisesVerified ?? false,
-  );
-  const [qualityVerified, setQualityVerified] = useState(
-    inspection.qualityVerified ?? false,
-  );
-  const [businessActivityVerified, setBusinessActivityVerified] = useState(
-    inspection.checklist?.businessActivityVerified ?? false,
-  );
-  const [validation, setValidation] = useState("");
-  const verificationPayload = {
-    documentsVerified,
-    premisesVerified,
-    qualityVerified,
-    checklist: { businessActivityVerified },
-  };
-
-  if (mode === "reschedule") {
-    return (
-      <form
-        className="inspection-card"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!rescheduledAt || !location.trim()) return;
-          onSave(
-            {
-              status: "SCHEDULED",
-              scheduledAt: new Date(rescheduledAt).toISOString(),
-              location: location.trim(),
-              ...verificationPayload,
-            },
-            () => setMode("summary"),
-          );
-        }}
-      >
-        <InspectionHeading inspection={inspection} />
-        <label>
-          New inspection date and time
-          <input
-            type="datetime-local"
-            required
-            value={rescheduledAt}
-            onChange={(event) => setRescheduledAt(event.target.value)}
-          />
-        </label>
-        <label>
-          Inspection location
-          <input
-            required
-            value={location}
-            onChange={(event) => setLocation(event.target.value)}
-          />
-        </label>
-        <div className="form-actions">
-          <button type="button" onClick={() => setMode("summary")}>Back</button>
-          <button className="primary" disabled={pending}>
-            {pending ? "Saving…" : "Save new schedule"}
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  if (mode === "cancel") {
-    return (
-      <form
-        className="inspection-card"
-        onSubmit={(event) => {
-          event.preventDefault();
-          if (!remarks.trim()) {
-            setValidation("A cancellation reason is required.");
-            return;
-          }
-          onSave(
-            {
-              status: "CANCELLED",
-              remarks: remarks.trim(),
-              ...verificationPayload,
-            },
-            () => setMode("summary"),
-          );
-        }}
-      >
-        <InspectionHeading inspection={inspection} />
-        <label>
-          Cancellation reason
-          <textarea
-            required
-            value={remarks}
-            onChange={(event) => setRemarks(event.target.value)}
-          />
-        </label>
-        {validation && <p className="form-error">{validation}</p>}
-        <div className="form-actions">
-          <button type="button" onClick={() => setMode("summary")}>Back</button>
-          <button className="danger" disabled={pending}>
-            {pending ? "Cancelling…" : "Cancel inspection"}
-          </button>
-        </div>
-      </form>
-    );
-  }
-
-  if (inspection.status === "SCHEDULED") {
-    return (
-      <article className="inspection-card">
-        <InspectionHeading inspection={inspection} />
-        <div className="inspection-status-row">
-          <span>Inspection status</span>
-          <Status value="SCHEDULED" />
-        </div>
-        <div className="form-actions inspection-actions">
-          <button type="button" onClick={() => setMode("cancel")}>Cancel</button>
-          <button type="button" onClick={() => setMode("reschedule")}>
-            Reschedule
-          </button>
-          <button
-            type="button"
-            className="primary"
-            disabled={pending}
-            onClick={() =>
-              onSave({ status: "IN_PROGRESS", ...verificationPayload })
-            }
-          >
-            {pending ? "Starting…" : "Conduct inspection"}
-          </button>
-        </div>
-      </article>
-    );
-  }
-
-  if (["NEEDS_ACTION", "NEEDS_REVIEW"].includes(inspection.status)) {
-    return (
-      <article className="inspection-card">
-        <InspectionHeading inspection={inspection} />
-        <div className="inspection-status-row">
-          <Status value={inspection.status} />
-          <span>{inspection.remarks}</span>
-        </div>
-        <button
-          type="button"
-          className="primary"
-          disabled={pending}
-          onClick={() =>
-            onSave({ status: "IN_PROGRESS", ...verificationPayload })
-          }
-        >
-          Continue inspection
-        </button>
-      </article>
-    );
-  }
-
-  if (["PASSED", "FAILED", "CANCELLED"].includes(inspection.status)) {
-    return (
-      <article className="inspection-card">
-        <InspectionHeading inspection={inspection} />
-        <div className="inspection-status-row">
-          <Status value={inspection.status} />
-          {inspection.inspectedAt && (
-            <time>{new Date(inspection.inspectedAt).toLocaleString("en-IN")}</time>
-          )}
-        </div>
-        {inspection.remarks && <p>{inspection.remarks}</p>}
-      </article>
-    );
-  }
-
-  return (
-    <form
-      className="inspection-card"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (
-          result === "PASSED" &&
-          (!documentsVerified ||
-            !premisesVerified ||
-            !businessActivityVerified ||
-            !qualityVerified)
-        ) {
-          setValidation("All verification checks are required to pass inspection.");
-          return;
-        }
-        if (["FAILED", "NEEDS_REVIEW"].includes(result) && !remarks.trim()) {
-          setValidation("A reason is required for this inspection result.");
-          return;
-        }
-        setValidation("");
-        onSave({
-          status: result,
-          remarks: remarks.trim() || undefined,
-          documentsVerified,
-          premisesVerified,
-          qualityVerified,
-          checklist: { businessActivityVerified },
-        });
-      }}
-    >
-      <InspectionHeading inspection={inspection} />
-      <div className="inspection-status-row">
-        <span>Inspection status</span>
-        <Status value="IN_PROGRESS" />
-      </div>
-      <fieldset className="result-options">
-        <legend>Inspection result</legend>
-        {["PASSED", "FAILED", "NEEDS_REVIEW"].map((value) => (
-          <label key={value}>
-            <input
-              type="radio"
-              name={`inspection-result-${inspection.id}`}
-              value={value}
-              checked={result === value}
-              onChange={(event) => setResult(event.target.value)}
-            />
-            {value.replaceAll("_", " ")}
-          </label>
-        ))}
-      </fieldset>
-      <div className="check-grid">
-        <label>
-          <input
-            type="checkbox"
-            checked={documentsVerified}
-            onChange={(event) => setDocumentsVerified(event.target.checked)}
-          />
-          Documents physically verified
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={premisesVerified}
-            onChange={(event) => setPremisesVerified(event.target.checked)}
-          />
-          Business/location verified
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={businessActivityVerified}
-            onChange={(event) => setBusinessActivityVerified(event.target.checked)}
-          />
-          Business activity verified
-        </label>
-        <label>
-          <input
-            type="checkbox"
-            checked={qualityVerified}
-            onChange={(event) => setQualityVerified(event.target.checked)}
-          />
-          Quality/compliance checked
-        </label>
-      </div>
-      <label>
-        Notes {result !== "PASSED" ? "(required)" : "(optional)"}
-        <textarea
-          required={result !== "PASSED"}
-          value={remarks}
-          onChange={(event) => setRemarks(event.target.value)}
-        />
-      </label>
-      {validation && <p className="form-error">{validation}</p>}
-      <button className="primary" disabled={pending}>
-        {pending ? "Saving…" : "Complete inspection"}
-      </button>
-    </form>
-  );
-}
-
-function InspectionHeading({
-  inspection,
-}: {
-  inspection: NonNullable<Vendor["inspections"]>[number];
-}) {
-  return (
-    <div>
-      <strong>{new Date(inspection.scheduledAt).toLocaleString("en-IN")}</strong>
-      <small>{inspection.location ?? "Location not recorded"}</small>
-      <small>
-        Inspector: {inspection.inspector?.email ?? inspection.inspector?.mobile ?? "Assigned administrator"}
-      </small>
-    </div>
   );
 }
 interface Product {
@@ -1207,7 +378,7 @@ function Products() {
     <>
       <Head
         title="Product moderation"
-        subtitle="Review vendor, classification, pricing, media and inventory before publication."
+        subtitle="Review classification, pricing, media and inventory before publication."
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="products">
@@ -1222,9 +393,7 @@ function Products() {
               )}
               <div>
                 <strong>{p.name}</strong>
-                <span>
-                  {p.vendor.businessName} · {p.category.name}
-                </span>
+                <span>{p.category.name}</span>
                 <small>
                   {p.productType.replaceAll("_", " ")} · {money(p.price)} ·
                   Stock {p.inventory?.quantity ?? 0}
@@ -1240,7 +409,7 @@ function Products() {
                     onClick={() => {
                       const reason = prompt(
                         p.status === "APPROVED"
-                          ? "Reason to return this approved product for vendor changes"
+                          ? "Reason to return this approved product for changes"
                           : "Product rejection reason",
                       );
                       if (reason?.trim())
@@ -1474,7 +643,7 @@ function Orders() {
     <>
       <Head
         title="Master orders"
-        subtitle="Complete multi-vendor order visibility with independent vendor fulfilment and shipment status."
+        subtitle="Every customer order with its fulfilment and shipment status."
       />
       <Async query={q} empty={!q.data?.data.length}>
         <div className="orders">
@@ -1497,10 +666,8 @@ function Orders() {
               {o.vendorOrders.map((v) => (
                 <div className="vendor-order" key={v.id}>
                   <span>
-                    <strong>{v.vendor.businessName}</strong>
-                    <small>
-                      {v.vendorOrderNumber} · {v.items.length} items
-                    </small>
+                    <strong>Fulfilment {v.vendorOrderNumber}</strong>
+                    <small>{v.items.length} items</small>
                   </span>
                   <span>{money(v.orderTotal)}</span>
                   <Status value={v.status} />
@@ -1553,10 +720,10 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
                 {new Date(q.data.placedAt).toLocaleString("en-IN")} ·{" "}
                 {q.data.paymentMethod} · {money(q.data.payableTotal)}
               </p>
-              <h3>Vendor orders</h3>
+              <h3>Fulfilment</h3>
               {q.data.vendorOrders.map((vendorOrder) => (
                 <section className="card" key={vendorOrder.id}>
-                  <strong>{vendorOrder.vendor.businessName}</strong>
+                  <strong>Fulfilment</strong>
                   <p>
                     {vendorOrder.vendorOrderNumber} · {money(vendorOrder.orderTotal)}
                   </p>
@@ -1591,11 +758,6 @@ const resourceConfig = {
     "Shipments",
     "/admin/shipments",
     ["provider", "awb", "status", "estimatedDelivery", "createdAt"],
-  ],
-  ledger: [
-    "Vendor ledger",
-    "/admin/ledger",
-    ["vendor", "vendorOrder", "type", "direction", "amount", "balanceAfter", "createdAt"],
   ],
   replacements: [
     "Replacements",
@@ -1639,16 +801,10 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
   const [title, path, fields] = resourceConfig[kind];
   const isShipments = kind === "shipments";
   const [page, setPage] = useState(1);
-  const [vendorId, setVendorId] = useState("");
-  const vendors = useQuery({
-    queryKey: ["admin-vendors-for-finance"],
-    queryFn: () => api.get<Page<Vendor>>("/admin/vendors?page=1&limit=100"),
-    enabled: kind === "ledger",
-  });
   const q = useQuery({
-    queryKey: [kind, page, vendorId],
+    queryKey: [kind, page],
     queryFn: () =>
-      api.get<Page<Record<string, unknown>>>(`${path}?page=${page}&limit=20${vendorId ? `&vendorId=${encodeURIComponent(vendorId)}` : ""}`),
+      api.get<Page<Record<string, unknown>>>(`${path}?page=${page}&limit=20`),
   });
   const isRetryableResource = kind === "notifications" || kind === "providerEvents";
   const retryDelivery = useMutation({
@@ -1656,13 +812,10 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
     onSuccess: () => void q.refetch(),
   });
   const valueFor = (row: Record<string, unknown>, field: string) => {
-    if (field === "vendor") return String((row.vendor as { businessName?: string } | undefined)?.businessName ?? "—");
-    if (field === "vendorOrder") return String((row.vendorOrder as { vendorOrderNumber?: string } | undefined)?.vendorOrderNumber ?? "—");
     if (field === "recipient") {
       const user = row.user as {
         email?: string;
         mobile?: string;
-        vendor?: { businessName?: string };
         customerProfile?: { firstName?: string; lastName?: string };
       } | undefined;
       const customerName = [
@@ -1672,7 +825,6 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
         .filter(Boolean)
         .join(" ");
       return (
-        user?.vendor?.businessName ||
         customerName ||
         user?.email ||
         user?.mobile ||
@@ -1686,18 +838,17 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
       <Head
         title={title}
         subtitle={isShipments
-          ? "Track shipments created by vendors after their orders are packed."
+          ? "Track shipments created after orders are packed."
           : "Authoritative records returned by the marketplace backend."}
-        action={kind === "ledger" ? <select aria-label="Filter ledger by vendor" value={vendorId} onChange={(event) => { setVendorId(event.target.value); setPage(1); }}><option value="">All vendors</option>{vendors.data?.data.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.businessName}</option>)}</select> : undefined}
       />
       <Async
         query={q}
         empty={!q.data?.data.length}
         emptyTitle={isShipments ? "No shipments have been created yet" : undefined}
         emptyMessage={isShipments
-          ? "The current vendor order is still confirmed. A vendor must mark it processing, then packed, and create the shipment before it appears here."
+          ? "The order is still confirmed. It must be marked processing, then packed, and a shipment created before it appears here."
           : undefined}
-        emptyAction={isShipments ? <Link className="secondary" to="/orders">Review vendor orders</Link> : undefined}
+        emptyAction={isShipments ? <Link className="secondary" to="/orders">Review orders</Link> : undefined}
       >
         <Table
           columns={[
@@ -1859,7 +1010,7 @@ function Complaints() {
     <>
       <Head
         title="Complaints"
-        subtitle="Marketplace-wide customer, vendor, order and shipment complaint visibility."
+        subtitle="Customer, order and shipment complaint visibility."
       />
       <Async query={q} empty={!q.data?.length}>
         <Table
@@ -1951,91 +1102,6 @@ function Complaints() {
     </>
   );
 }
-function Settlements() {
-  const qc = useQueryClient();
-  const [vendorId, setVendorId] = useState("");
-  const vendors = useQuery({
-    queryKey: ["admin-vendors-for-finance"],
-    queryFn: () => api.get<Page<Vendor>>("/admin/vendors?page=1&limit=100"),
-  });
-  const q = useQuery({
-    queryKey: ["settlements", vendorId],
-    queryFn: () => api.get<Record<string, unknown>[]>(`/admin/settlements${vendorId ? `?vendorId=${encodeURIComponent(vendorId)}` : ""}`),
-  });
-  const action = useMutation({
-    mutationFn: ({
-      id,
-      type,
-      providerReference,
-    }: {
-      id: string;
-      type: "process" | "complete";
-      providerReference?: string;
-    }) =>
-      type === "process"
-        ? api.post(`/admin/settlements/${id}/process`)
-        : api.post(`/admin/settlements/${id}/complete`, {
-            providerReference,
-          }),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["settlements"] }),
-  });
-  const refreshEligibility = useMutation({
-    mutationFn: () => api.post("/admin/settlements/refresh-eligibility"),
-    onSuccess: () => void qc.invalidateQueries({ queryKey: ["settlements"] }),
-  });
-  return (
-    <>
-      <Head
-        title="Individual-order settlements"
-        subtitle="Eligibility is calculated by the backend seven days after delivery."
-        action={
-          <div className="finance-actions"><select aria-label="Filter settlements by vendor" value={vendorId} onChange={(event) => setVendorId(event.target.value)}><option value="">All vendors</option>{vendors.data?.data.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.businessName}</option>)}</select><button className="secondary" disabled={refreshEligibility.isPending} onClick={() => refreshEligibility.mutate()}>{refreshEligibility.isPending ? "Refreshing…" : "Refresh eligibility"}</button></div>
-        }
-      />
-      <Async query={q} empty={!q.data?.length}>
-        <Table
-          columns={["Vendor", "Reference", "Amount", "Status", "Created", "Action"]}
-          rows={
-            q.data?.map((s) => [
-              String((s.vendor as { businessName?: string } | undefined)?.businessName ?? "—"),
-              String(s.reference),
-              money(s.amount),
-              <Status value={String(s.status)} />,
-              formatCell("date", s.createdAt),
-              <div>
-                <button
-                  onClick={() =>
-                    action.mutate({ id: String(s.id), type: "process" })
-                  }
-                >
-                  Process
-                </button>
-                <button
-                  onClick={() => {
-                    const providerReference = prompt("Payout reference");
-                    if (providerReference?.trim())
-                      action.mutate({
-                        id: String(s.id),
-                        type: "complete",
-                        providerReference: providerReference.trim(),
-                      });
-                  }}
-                >
-                  Complete
-                </button>
-              </div>,
-            ]) ?? []
-          }
-        />
-        {(action.error || refreshEligibility.error) && (
-          <p className="form-error">
-            {(action.error ?? refreshEligibility.error)?.message}
-          </p>
-        )}
-      </Async>
-    </>
-  );
-}
 function Refunds() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -2114,86 +1180,6 @@ function Refunds() {
     </>
   );
 }
-function Commission() {
-  const qc = useQueryClient();
-  const [productType, setProductType] = useState("RAW_COMMODITY");
-  const [percentage, setPercentage] = useState("");
-  const q = useQuery({
-    queryKey: ["commission-rules"],
-    queryFn: () =>
-      api.get<Record<string, unknown>[]>("/admin/commission/rules"),
-  });
-  const create = useMutation({
-    mutationFn: () =>
-      api.post("/admin/commission/rules", {
-        productType,
-        percentage: Number(percentage),
-        effectiveFrom: new Date().toISOString(),
-        isActive: true,
-      }),
-    onSuccess: () => {
-      setPercentage("");
-      void qc.invalidateQueries({ queryKey: ["commission-rules"] });
-    },
-  });
-  return (
-    <>
-      <Head
-        title="Commission configuration"
-        subtitle="Effective-dated category and product-type rules; percentages are never hardcoded here."
-        action={
-          <form
-            className="inline"
-            onSubmit={(event) => {
-              event.preventDefault();
-              create.mutate();
-            }}
-          >
-            <select
-              value={productType}
-              onChange={(event) => setProductType(event.target.value)}
-            >
-              <option value="RAW_COMMODITY">Raw commodity</option>
-              <option value="VALUE_ADDED">Value added</option>
-            </select>
-            <input
-              type="number"
-              min="0"
-              max="100"
-              step="0.01"
-              required
-              placeholder="Rate %"
-              value={percentage}
-              onChange={(event) => setPercentage(event.target.value)}
-            />
-            <button className="primary">Add rule</button>
-          </form>
-        }
-      />
-      <Async query={q} empty={!q.data?.length}>
-        <Table
-          columns={[
-            "Product type",
-            "Percentage",
-            "Effective from",
-            "Effective to",
-            "Status",
-          ]}
-          rows={
-            q.data?.map((r) => [
-              safeText(r.productType, "Category rule"),
-              `${safeText(r.percentage)}%`,
-              formatCell("date", r.effectiveFrom),
-              formatCell("date", r.effectiveTo),
-              <Status value={r.isActive ? "ACTIVE" : "INACTIVE"} />,
-            ]) ?? []
-          }
-        />
-        {create.error && <p className="form-error">{create.error.message}</p>}
-      </Async>
-    </>
-  );
-}
 function Reports() {
   const q = useQuery({
     queryKey: ["reports"],
@@ -2206,12 +1192,12 @@ function Reports() {
     <>
       <Head
         title="Reports"
-        subtitle="Current backend aggregates for orders, commission, refunds and settlements."
+        subtitle="Current backend aggregates for orders and refunds."
       />
       <Async query={q}>
         {q.data && (
           <div className="metrics">
-            {Object.entries(q.data).map(([key, value]) => (
+            {Object.entries(q.data).filter(([key]) => !hiddenVendorMetrics.has(key)).map(([key, value]) => (
               <article key={key}>
                 <span>{key}</span>
                 <strong>{value._count} records</strong>
@@ -2418,7 +1404,6 @@ export function App() {
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
           <Route path="dashboard" element={<DashboardPage />} />
-          <Route path="vendors" element={<VendorsPage />} />
           <Route path="customers" element={<Resource kind="customers" />} />
           <Route path="products" element={<Products />} />
           <Route path="categories" element={<Categories />} />
@@ -2426,9 +1411,6 @@ export function App() {
           <Route path="orders" element={<Orders />} />
           <Route path="payments" element={<Resource kind="payments" />} />
           <Route path="shipments" element={<Resource kind="shipments" />} />
-          <Route path="commission" element={<Commission />} />
-          <Route path="ledger" element={<Resource kind="ledger" />} />
-          <Route path="settlements" element={<Settlements />} />
           <Route path="refunds" element={<Refunds />} />
           <Route path="returns" element={<Returns />} />
           <Route
