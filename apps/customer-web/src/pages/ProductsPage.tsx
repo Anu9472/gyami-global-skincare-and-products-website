@@ -42,7 +42,7 @@ export function ProductsPage() {
     <div className="page shell">
       <div className="catalogue-heading">
         <div><span className="eyebrow">The GYAMI collection</span><h1>{query.search ? `Results for “${query.search}”` : 'Everyday care, refined.'}</h1><p>{products.data?.meta.total ?? 0} official products</p></div>
-        <div className="catalogue-controls"><button className="button button--secondary filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><Filter size={18} /> Filters</button><label><span className="sr-only">Sort products</span><select value={query.sort} onChange={(event) => update('sort', event.target.value)}><option value="POPULAR">Sort: Popularity</option><option value="PRICE_ASC">Price: Low to high</option><option value="PRICE_DESC">Price: High to low</option><option value="NEWEST">Newest first</option></select></label></div>
+        <div className="catalogue-controls"><button className="button button--secondary filter-toggle" type="button" onClick={() => setFiltersOpen(true)}><Filter size={18} /> Filters</button><label><span className="sr-only">Sort products</span><select value={query.sort} onChange={(event) => update('sort', event.target.value)}><option value="POPULAR">Popularity</option><option value="PRICE_ASC">Price: Low to high</option><option value="PRICE_DESC">Price: High to low</option><option value="NEWEST">Newest first</option></select></label></div>
       </div>
       <div className="catalogue-layout">
         <aside className={`filters-panel ${filtersOpen ? 'is-open' : ''}`} aria-label="Product filters">

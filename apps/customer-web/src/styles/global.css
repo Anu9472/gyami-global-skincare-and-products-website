@@ -2609,3 +2609,151 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
   .ritual-hero--product-slide .ritual-hero__copy,
   .ritual-hero--lifestyle-slide .ritual-hero__copy { min-height: 565px; padding: 22px 32% 22px 18px; }
 }
+
+/* ------------------------------------------------------------------
+   Hero refresh (Dec 2026)
+   Product slides: the pack shot blends into the hero instead of sitting
+   in a framed card. A blurred copy of the same photo fills the right side
+   and both layers fade into the hero background. The lifestyle (woman)
+   slide keeps its original look; only the shared copy spacing changes.
+   ------------------------------------------------------------------ */
+@keyframes ritualBlendReveal {
+  from { opacity: 0; transform: translateX(26px) scale(1.02); }
+  to { opacity: 1; transform: none; }
+}
+@media (min-width: 761px) {
+  /* Shared copy: more air between lines and blocks. */
+  .ritual-hero__edition { margin-bottom: 40px; }
+  .ritual-hero__eyebrow { margin-bottom: 20px; }
+  .ritual-hero .ritual-hero__copy h1 { margin-bottom: 30px; line-height: 1.04; letter-spacing: -.032em; }
+  .ritual-hero__description { line-height: 1.8; }
+  .ritual-hero__benefits { margin-top: 34px; gap: 12px; }
+  .ritual-hero__actions { margin-top: 38px; }
+
+  /* Product slides share the light lavender canvas of the lifestyle slide. */
+  .ritual-hero.ritual-hero--product-slide {
+    background:
+      radial-gradient(circle at 78% 40%, color-mix(in srgb, var(--ritual-accent) 22%, transparent), transparent 42%),
+      linear-gradient(125deg, #fcf8fd 0%, #f2e8f5 52%, #e7d3eb 100%);
+  }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__photo-wash {
+    z-index: 3;
+    background: linear-gradient(90deg, rgba(248,242,252,.97) 0%, rgba(248,242,252,.9) 30%, rgba(248,242,252,.35) 44%, transparent 56%);
+  }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__photography { z-index: 1; pointer-events: none; }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__layout { position: relative; z-index: 4; }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__botanicals { opacity: .45; }
+
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product {
+    z-index: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: auto;
+    width: 62%;
+    height: auto;
+    overflow: hidden;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 100%), linear-gradient(180deg, #000 82%, transparent 100%);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(90deg, transparent 0%, #000 30%, #000 100%), linear-gradient(180deg, #000 82%, transparent 100%);
+    mask-composite: intersect;
+  }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product::before,
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-glow { display: none; }
+
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product > .ritual-hero__product-backdrop {
+    position: absolute;
+    inset: -6%;
+    width: 112%;
+    height: 112%;
+    max-width: none;
+    object-fit: cover;
+    filter: blur(34px) saturate(1.1) brightness(1.04);
+    opacity: .9;
+    animation: none;
+  }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product > .ritual-hero__product-subject {
+    position: absolute;
+    top: 7%;
+    right: 9%;
+    width: auto;
+    height: 90%;
+    max-width: none;
+    object-fit: contain;
+    filter: saturate(1.04) contrast(1.02);
+    -webkit-mask-image: radial-gradient(ellipse 50% 52% at 50% 48%, #000 52%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 52% at 50% 48%, #000 52%, transparent 100%);
+    animation: ritualBlendReveal .7s cubic-bezier(.22,1,.36,1) both;
+  }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product--citrus > .ritual-hero__product-subject { object-position: center 42%; }
+
+  /* The caption floats over the blend; it sits outside the masked layer's edge. */
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-label {
+    right: 6%;
+    bottom: 18%;
+    left: auto;
+    z-index: 3;
+    min-width: 0;
+    padding: 12px 18px;
+    border: 1px solid rgba(255,255,255,.6);
+    border-radius: 999px;
+    background: rgba(255,250,244,.78);
+    box-shadow: 0 18px 40px rgba(64,23,68,.16);
+  }
+}
+@media (min-width: 761px) and (max-width: 1000px) {
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product { display: block; width: 58%; }
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product > .ritual-hero__product-subject { right: 2%; height: 78%; top: 12%; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .ritual-hero.ritual-hero--product-slide .ritual-hero__featured-product > .ritual-hero__product-subject { animation: none; }
+}
+
+/* Mobile product slides: same blend inside the hero card. */
+@media (max-width: 760px) {
+  .mobile-ritual .mobile-ritual__visual { isolation: isolate; }
+  .mobile-ritual .mobile-ritual__visual:not(.mobile-ritual__visual--portrait) {
+    overflow: visible;
+    background: radial-gradient(ellipse 70% 60% at 50% 55%, rgba(255, 255, 255, .55), transparent 72%);
+  }
+  .mobile-ritual .mobile-ritual__visual img.mobile-ritual__backdrop {
+    position: absolute;
+    z-index: -1;
+    inset: 4% 2%;
+    width: 96%;
+    height: 92%;
+    object-fit: cover;
+    filter: blur(28px) saturate(1.1) brightness(1.06);
+    opacity: .55;
+    -webkit-mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 30%, transparent 100%);
+    mask-image: radial-gradient(ellipse 50% 50% at 50% 50%, #000 30%, transparent 100%);
+  }
+  .mobile-ritual .mobile-ritual__visual:not(.mobile-ritual__visual--portrait) img.mobile-ritual__subject {
+    position: relative;
+    width: auto;
+    max-width: 100%;
+    height: 100%;
+    margin: 0 auto;
+    object-fit: contain;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 80%, transparent);
+    -webkit-mask-composite: source-in;
+    mask-image: linear-gradient(to right, transparent, #000 16%, #000 84%, transparent), linear-gradient(to bottom, transparent, #000 10%, #000 80%, transparent);
+    mask-composite: intersect;
+  }
+  .mobile-ritual .mobile-ritual__visual:not(.mobile-ritual__visual--portrait) .mobile-ritual__caption { bottom: 14px; right: 50%; transform: translateX(50%); }
+  .mobile-ritual h1 { line-height: 1.12; letter-spacing: -.03em; }
+  .mobile-ritual__eyebrow { margin: 18px 0 12px; }
+  .mobile-ritual__description { line-height: 1.75; }
+}
+
+/* Mobile catalogue toolbar: let the sort pill shrink instead of overflowing the screen. */
+@media (max-width: 760px) {
+  .catalogue-controls label { min-width: 0; padding-left: 14px; }
+  .catalogue-controls label::before { padding-right: 9px; }
+  .catalogue-controls label select { text-overflow: ellipsis; }
+}

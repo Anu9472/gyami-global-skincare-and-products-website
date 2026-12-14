@@ -23,7 +23,7 @@ const rituals: readonly Ritual[] = [
   { name: 'Gold Kesar Facewash', shortName: 'Gold Kesar', eyebrow: 'Saffron radiance ritual', promise: 'A refined cleanse with a golden touch.', description: 'A premium saffron-inspired daily cleanser presented in GYAMI’s signature royal-purple and champagne-gold design.', benefits: ['Saffron-inspired care', 'Daily radiance', 'Premium ritual'], image: '/media/gyami-gold-kesar-card.png', scene: '/media/gyami-gold-kesar-card.png', href: '/products/gold-kesar-facewash', tone: 'kesar' },
 ];
 
-const heroCopy = rituals[1]!;
+const lifestyleCopy = rituals[1]!;
 
 const visualSlides = [
   { name: 'The GYAMI cleansing ritual', shortName: 'The ritual', image: ritualImage, tone: 'lifestyle' },
@@ -35,6 +35,8 @@ export function GyamiHero() {
   const totalSlides = visualSlides.length;
   const visual = visualSlides[activeSlide] ?? visualSlides[0];
   const isLifestyle = visual.tone === 'lifestyle';
+  // Product slides describe the product shown; the lifestyle slide keeps its original copy.
+  const heroCopy = isLifestyle ? lifestyleCopy : (rituals.find((ritual) => ritual.tone === visual.tone) ?? lifestyleCopy);
 
   useEffect(() => {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -44,7 +46,7 @@ export function GyamiHero() {
 
   return (<>
     <section className="mobile-ritual" aria-labelledby="mobile-ritual-title">
-      <div className="mobile-ritual__heading">
+      <div className="mobile-ritual__heading" key={heroCopy.tone}>
         <span className="mobile-ritual__badge">GYAMI skincare</span>
         <p className="mobile-ritual__eyebrow">{heroCopy.eyebrow}</p>
         <h1 id="mobile-ritual-title">{heroCopy.promise}</h1>
@@ -52,11 +54,12 @@ export function GyamiHero() {
         <p className="mobile-ritual__description">{heroCopy.description}</p>
       </div>
       <div className={`mobile-ritual__visual ${isLifestyle ? 'mobile-ritual__visual--portrait' : ''}`}>
-        <img key={visual.image} src={visual.image} alt={visual.name} decoding="async" />
+        {!isLifestyle && <img className="mobile-ritual__backdrop" src={visual.image} alt="" aria-hidden="true" decoding="async" />}
+        <img className="mobile-ritual__subject" key={visual.image} src={visual.image} alt={visual.name} decoding="async" />
         <span className="mobile-ritual__caption">{visual.shortName}</span>
       </div>
       <div className="mobile-ritual__footer">
-        <ul className="mobile-ritual__benefits" aria-label="Charcoal facewash benefits"><li><Sparkles />{heroCopy.benefits[0]}</li><li><Droplets />{heroCopy.benefits[1]}</li><li><Leaf />{heroCopy.benefits[2]}</li></ul>
+        <ul className="mobile-ritual__benefits" aria-label={`${heroCopy.name} benefits`}><li><Sparkles />{heroCopy.benefits[0]}</li><li><Droplets />{heroCopy.benefits[1]}</li><li><Leaf />{heroCopy.benefits[2]}</li></ul>
         <Link className="mobile-ritual__cta" to={heroCopy.href}>Explore {heroCopy.shortName}<ArrowRight size={19} /></Link>
         <div className="mobile-ritual__pagination" aria-label="Choose hero image">{visualSlides.map((slide, index) => <button key={slide.tone} type="button" aria-label={`Show ${slide.shortName}`} aria-pressed={activeSlide === index} onClick={() => setActiveSlide(index)} />)}</div>
       </div>
@@ -65,7 +68,7 @@ export function GyamiHero() {
       <div className="ritual-hero__photography" aria-hidden="true">{isLifestyle && <img key={visual.image} src={visual.image} alt="" fetchPriority="high" decoding="async" />}<div className="ritual-hero__photo-wash" /><div className="ritual-hero__botanicals"><span /><span /><span /></div></div>
       {!isLifestyle && <div className={`ritual-hero__featured-product ritual-hero__featured-product--${visual.tone}`} aria-live="polite"><span className="ritual-hero__featured-glow" aria-hidden="true" /><img className="ritual-hero__product-backdrop" src={visual.image} alt="" aria-hidden="true" decoding="async" /><img className="ritual-hero__product-subject" key={visual.image} src={visual.image} alt={visual.name} decoding="async" /><span className="ritual-hero__featured-label"><small>Featured ritual</small><strong>{visual.shortName}</strong></span></div>}
       <div className="shell ritual-hero__layout">
-        <div className="ritual-hero__copy">
+        <div className="ritual-hero__copy" key={heroCopy.tone}>
           <p className="ritual-hero__edition"><span>GYAMI skincare</span><i />Made for your daily ritual</p>
           <p className="ritual-hero__eyebrow">{heroCopy.eyebrow}</p>
           <h1 id="ritual-hero-title">{heroCopy.promise}</h1>
