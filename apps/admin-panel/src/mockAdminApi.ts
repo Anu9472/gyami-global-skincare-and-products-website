@@ -9,6 +9,17 @@
 import { DEMO_ADMIN_CREDENTIALS } from "./demoCredentials";
 
 const MEDIA = "https://gyami-global-skincare-and-products.vercel.app/media";
+// Extra gallery photos for the demo catalogue, served from this app's public folder.
+const gallery = (folder: string, count: number) =>
+  Array.from({ length: count - 1 }, (_, index) => `/demo-media/gallery/${folder}/${index + 2}.webp`);
+const GALLERY: Record<string, string[]> = {
+  "prod-vitamin-c-facewash": gallery("vitamin-c", 5),
+  "prod-charcoal-facewash": gallery("charcoal", 5),
+  "prod-haldi-chandan-facewash": gallery("haldi", 5),
+  "prod-gold-kesar-facewash": gallery("gold-kesar", 5),
+  "prod-facewash-trio-combo": gallery("trio", 4),
+  "prod-detergent-liquid": gallery("detergent", 3),
+};
 const day = (offset: number) =>
   new Date(Date.UTC(2026, 11, 14 - offset, 9, 30)).toISOString();
 
@@ -26,7 +37,8 @@ const product = (
   id, name, status, productType: "VALUE_ADDED", price: String(price), mrp: String(Math.round(price * 1.25)), gstRate: "18", weightGrams: 100,
   description: `${name} from the GYAMI Global collection.`, ingredients: null, categoryId: category.id,
   createdAt: day(30), approvedAt: status === "APPROVED" ? day(28) : undefined,
-  category: { id: category.id, name: category.name }, inventory: { quantity: stock, reserved: 0 }, images: [{ url: `${MEDIA}/${image}` }],
+  category: { id: category.id, name: category.name }, inventory: { quantity: stock, reserved: 0 },
+  images: [`${MEDIA}/${image}`, ...(GALLERY[id] ?? [])].map((url, sortOrder) => ({ id: `${id}-img-${sortOrder}`, url, sortOrder })),
 });
 const [skincare, homeCare, bodyCare] = categories as [Row, Row, Row];
 const products: Row[] = [
@@ -198,7 +210,16 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   if (parts[1] === "products" && parts[2] && method === "PATCH") return saveProduct(find(products, parts[2]), input);
   if (parts[1] === "products" && parts[3] === "images" && body instanceof FormData) {
     const row = find(products, parts[2]);
-    row.images = body.getAll("images").filter((file): file is File => file instanceof File).map((file) => ({ url: URL.createObjectURL(file) }));
+    const files = body.getAll("images").filter((file): file is File => file instanceof File);
+    const existing = (row.images as Array<{ id: string; url: string }>) ?? [];
+    const layoutField = body.get("layout");
+    const layout = typeof layoutField === "string" ? (JSON.parse(layoutField) as string[]) : files.map((_, index) => `new:${index}`);
+    row.images = layout.map((entry, sortOrder) => {
+      const [kind, value = ""] = entry.split(":");
+      const kept = kind === "keep" ? existing.find((image) => image.id === value) : undefined;
+      const url = kept ? kept.url : URL.createObjectURL(files[Number(value)] as File);
+      return { id: kept?.id ?? `demo-img-${Date.now()}-${sortOrder}`, url, sortOrder };
+    });
     return row;
   }
   if (parts[1] === "products" && parts[3] === "publish") return Object.assign(find(products, parts[2]), { status: "APPROVED", approvedAt: new Date().toISOString(), rejectionReason: undefined });

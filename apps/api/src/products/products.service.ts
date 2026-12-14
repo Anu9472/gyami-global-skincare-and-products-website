@@ -489,13 +489,30 @@ export class ProductsService {
     return this.adminProduct(id);
   }
 
-  async adminUploadImages(id: string, files: Express.Multer.File[]) {
-    await this.adminProduct(id);
-    if (!files.length) throw new BadRequestException("Select at least one product image");
+  /**
+   * Saves the product's photo gallery. `layout` lists the final gallery in
+   * order: "keep:<imageId>" keeps an existing photo, "new:<n>" places the
+   * n-th uploaded file. The first entry is the main photo. Photos left out
+   * of the layout are removed. Without a layout the upload replaces every
+   * photo, in upload order.
+   */
+  async adminUploadImages(id: string, files: Express.Multer.File[], layout?: string) {
+    const product = await this.adminProduct(id);
+    const plan = this.galleryPlan(
+      layout,
+      files.length,
+      new Set(product.images.map((image) => image.id)),
+    );
     const optimized = await Promise.all(files.map((file) => this.imageStorage.optimize(file)));
+    const kept = plan.filter((entry) => entry.kind === "keep").map((entry) => entry.id);
     await this.prisma.$transaction(async (tx) => {
-      await tx.productImage.deleteMany({ where: { productId: id } });
-      for (const [sortOrder, image] of optimized.entries()) {
+      await tx.productImage.deleteMany({ where: { productId: id, id: { notIn: kept } } });
+      for (const [sortOrder, entry] of plan.entries()) {
+        if (entry.kind === "keep") {
+          await tx.productImage.update({ where: { id: entry.id }, data: { sortOrder } });
+          continue;
+        }
+        const image = optimized[entry.file];
         const imageId = randomUUID();
         await tx.productImage.create({
           data: {
@@ -510,6 +527,41 @@ export class ProductsService {
       }
     });
     return this.adminProduct(id);
+  }
+
+  private galleryPlan(
+    layout: string | undefined,
+    fileCount: number,
+    existing: Set<string>,
+  ): Array<{ kind: "keep"; id: string } | { kind: "new"; file: number }> {
+    if (layout === undefined || layout === "") {
+      if (!fileCount) throw new BadRequestException("Select at least one product image");
+      return Array.from({ length: fileCount }, (_, file) => ({ kind: "new" as const, file }));
+    }
+    let entries: unknown;
+    try {
+      entries = JSON.parse(layout);
+    } catch {
+      throw new BadRequestException("The photo order could not be read");
+    }
+    if (!Array.isArray(entries) || !entries.length)
+      throw new BadRequestException("Keep at least one product photo");
+    if (entries.length > 10) throw new BadRequestException("A product can have up to 10 photos");
+    const seen = new Set<string>();
+    const plan = entries.map((entry) => {
+      if (typeof entry !== "string" || seen.has(entry))
+        throw new BadRequestException("The photo order is not valid");
+      seen.add(entry);
+      const [kind, value = ""] = entry.split(":");
+      if (kind === "keep" && existing.has(value)) return { kind: "keep" as const, id: value };
+      const file = Number(value);
+      if (kind === "new" && Number.isInteger(file) && file >= 0 && file < fileCount)
+        return { kind: "new" as const, file };
+      throw new BadRequestException("The photo order is not valid");
+    });
+    if (plan.filter((entry) => entry.kind === "new").length !== fileCount)
+      throw new BadRequestException("Every uploaded photo needs a place in the gallery");
+    return plan;
   }
 
   async adminPublish(id: string) {

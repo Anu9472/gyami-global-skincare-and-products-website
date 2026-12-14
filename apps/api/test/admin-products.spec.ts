@@ -82,4 +82,50 @@ describe("admin product management", () => {
       } as never),
     ).rejects.toThrow("No approved store vendor");
   });
+
+  it("keeps, reorders, removes and adds gallery photos in one save", async () => {
+    const tx = {
+      productImage: { deleteMany: vi.fn(), update: vi.fn(), create: vi.fn() },
+    };
+    const withImages = {
+      ...product,
+      images: [{ id: "img-a" }, { id: "img-b" }, { id: "img-c" }],
+    };
+    const prisma = {
+      product: { findUnique: vi.fn().mockResolvedValue(withImages) },
+      $transaction: vi.fn((work: (client: typeof tx) => Promise<unknown>) => work(tx)),
+    };
+    const storage = {
+      optimize: vi.fn().mockResolvedValue({ bytes: Buffer.from("x"), digest: "d", mimeType: "image/webp" }),
+      publicUrl: vi.fn((imageId: string) => `/api/v1/product-images/${imageId}.webp`),
+    };
+    const products = new ProductsService(prisma as never, {} as never, storage as never, {} as never);
+    await products.adminUploadImages(
+      product.id,
+      [{} as Express.Multer.File],
+      JSON.stringify(["keep:img-c", "new:0", "keep:img-a"]),
+    );
+    expect(tx.productImage.deleteMany).toHaveBeenCalledWith({
+      where: { productId: product.id, id: { notIn: ["img-c", "img-a"] } },
+    });
+    expect(tx.productImage.update).toHaveBeenNthCalledWith(1, { where: { id: "img-c" }, data: { sortOrder: 0 } });
+    expect(tx.productImage.create).toHaveBeenCalledWith({
+      data: expect.objectContaining({ productId: product.id, sortOrder: 1, mimeType: "image/webp" }),
+    });
+    expect(tx.productImage.update).toHaveBeenNthCalledWith(2, { where: { id: "img-a" }, data: { sortOrder: 2 } });
+  });
+
+  it("refuses a gallery order that names another product's photo", async () => {
+    const { products } = service();
+    await expect(
+      products.adminUploadImages(product.id, [], JSON.stringify(["keep:someone-else"])),
+    ).rejects.toThrow("The photo order is not valid");
+  });
+
+  it("refuses to remove every photo", async () => {
+    const { products } = service();
+    await expect(products.adminUploadImages(product.id, [], "[]")).rejects.toThrow(
+      "Keep at least one product photo",
+    );
+  });
 });

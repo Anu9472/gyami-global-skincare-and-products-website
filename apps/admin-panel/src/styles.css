@@ -1224,3 +1224,20 @@ p {
 .ship-form input { min-width: 0; flex: 1 1 150px; padding: 7px 9px; border: 1px solid #ddd0e0; border-radius: 8px; font: inherit; font-size: .8rem; }
 .vendor-order { grid-template-columns: 1fr auto auto 160px auto; }
 @media (max-width: 900px) { .vendor-order { grid-template-columns: 1fr auto; } }
+
+/* Product photo gallery in the editor: reorder, remove and choose the main photo. */
+.photo-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 10px; margin: 0; padding: 0; list-style: none; }
+.photo-tile { position: relative; display: grid; gap: 6px; padding: 6px; border: 1.5px solid #e4d6e7; border-radius: 12px; background: #fff; cursor: grab; transition: border-color .15s ease, box-shadow .15s ease, opacity .15s ease; }
+.photo-tile.is-main { border-color: #c9a25a; box-shadow: 0 0 0 3px rgba(201, 162, 90, .22); }
+.photo-tile.is-dragging { opacity: .45; }
+.product-editor__photos .photo-tile img { width: 100%; height: auto; aspect-ratio: 1; border: 0; border-radius: 8px; object-fit: cover; background: #f6f0f8; }
+.photo-tile__badge { position: absolute; top: 10px; left: 10px; padding: 2px 7px; border-radius: 999px; color: #2a0b30; background: #e8c77f; font-size: .62rem; font-style: normal; font-weight: 800; letter-spacing: .04em; text-transform: uppercase; }
+.photo-tile__badge--new { left: auto; right: 10px; color: #fff; background: #6b1f74; }
+.photo-tile__tools { display: flex; justify-content: space-between; gap: 2px; }
+.photo-tile__tools button { flex: 1; min-width: 0; height: 26px; display: grid; place-items: center; padding: 0; border: 1px solid #eadff0; border-radius: 7px; color: #4a1752; background: #faf6fb; cursor: pointer; }
+.photo-tile__tools button:hover:not(:disabled) { border-color: #6b1f74; background: #f1e6f4; }
+.photo-tile__tools button:last-child:hover { border-color: #b4233c; color: #b4233c; background: #fdf0f2; }
+.photo-tile__tools button:disabled { opacity: .35; cursor: default; }
+.photo-tile__tools svg { width: 14px; height: 14px; }
+.product-editor__photos > span small { color: var(--muted); font-weight: 600; }
+.product-editor__upload[aria-disabled="true"] { opacity: .5; cursor: not-allowed; }

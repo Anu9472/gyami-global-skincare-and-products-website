@@ -158,14 +158,15 @@ export class ProductsController {
   @Roles(Role.ADMIN)
   @UseInterceptors(
     FilesInterceptor("images", 10, {
-      limits: { fileSize: 5_242_880, files: 10, fields: 0 },
+      limits: { fileSize: 5_242_880, files: 10, fields: 1, fieldSize: 4096 },
     }),
   )
   adminUploadImages(
     @Param("id", ParseUUIDPipe) id: string,
     @UploadedFiles() files: Express.Multer.File[] = [],
+    @Body("layout") layout?: string,
   ) {
-    return this.products.adminUploadImages(id, files);
+    return this.products.adminUploadImages(id, files, layout);
   }
   @Post("admin/products/:id/publish")
   @ApiBearerAuth()
