@@ -42,7 +42,7 @@
   position: absolute;
   inset: -16px;
   border: 1px solid var(--spot-ring);
-  border-radius: 999px 999px 44px 44px;
+  border-radius: 40px;
   box-shadow: 0 0 60px rgba(255, 228, 170, .2);
 }
 .ritual-spotlight__ring::after {
@@ -50,7 +50,7 @@
   position: absolute;
   inset: -16px;
   border: 1px solid rgba(255, 255, 255, .22);
-  border-radius: 999px 999px 56px 56px;
+  border-radius: 52px;
 }
 .ritual-spotlight__photo {
   position: relative;
@@ -61,9 +61,10 @@
   max-width: none;
   object-fit: cover;
   object-position: center;
-  border-radius: 999px 999px 32px 32px;
+  border-radius: 28px;
   box-shadow: 0 30px 70px rgba(60, 14, 68, .22);
-  /* Only the outermost few pixels soften, so the pack and its ingredients stay crisp. */
+  /* Rounded-rectangle window: the whole pack, pump head included, stays in frame.
+     Only the outermost few pixels soften, so the pack and its ingredients stay crisp. */
   -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
@@ -199,7 +200,7 @@
     width: calc(min(68vw, 270px) + 24px);
     height: calc(min(68vw, 270px) * 1.34 + 24px);
     border: 1px solid var(--spot-ring);
-    border-radius: 999px 999px 38px 38px;
+    border-radius: 34px;
     transform: translateX(-50%);
     pointer-events: none;
   }
@@ -210,7 +211,7 @@
     margin-top: 18px;
     object-fit: cover;
     object-position: center;
-    border-radius: 999px 999px 28px 28px;
+    border-radius: 22px;
     box-shadow: 0 22px 50px rgba(60, 14, 68, .2);
     -webkit-mask-image: linear-gradient(90deg, transparent 0, #000 5%, #000 95%, transparent 100%), linear-gradient(180deg, #000 0, #000 94%, transparent 100%);
     -webkit-mask-composite: source-in;
