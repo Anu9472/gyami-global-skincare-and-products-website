@@ -36,7 +36,21 @@ function writeJson(key: string, value: unknown): void {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
-function seededOrders(): MasterOrder[] { return []; }
+interface PostPurchaseSeed {
+  orders: () => MasterOrder[];
+  complaints: () => Complaint[];
+}
+
+let seed: PostPurchaseSeed | null = null;
+
+/** Supplies labelled TEST orders and complaints when demo data is enabled. */
+export function configureMockPostPurchaseSeed(next: PostPurchaseSeed | null): void {
+  seed = next;
+}
+
+function seededOrders(): MasterOrder[] { return seed ? seed.orders() : []; }
+
+function seededComplaints(): Complaint[] { return seed ? seed.complaints() : []; }
 
 const defaultProfile: CustomerProfile = {
   id: 'customer-demo',
@@ -48,7 +62,6 @@ const defaultProfile: CustomerProfile = {
   marketingOptIn: false,
 };
 
-const seededComplaints: Complaint[] = [];
 
 function getOrdersStore(): MasterOrder[] {
   return readJson(ORDERS_KEY, seededOrders());
@@ -142,22 +155,22 @@ export const mockPostPurchase = {
     return item.review;
   },
   getComplaints(): Complaint[] {
-    return readJson(COMPLAINTS_KEY, seededComplaints);
+    return readJson(COMPLAINTS_KEY, seededComplaints());
   },
   getComplaint(complaintId: string): Complaint {
-    const result = readJson(COMPLAINTS_KEY, seededComplaints).find((candidate) => candidate.id === complaintId || candidate.referenceNumber === complaintId);
+    const result = readJson(COMPLAINTS_KEY, seededComplaints()).find((candidate) => candidate.id === complaintId || candidate.referenceNumber === complaintId);
     if (!result) throw new ApiError('Complaint not found.', 404, 'COMPLAINT_NOT_FOUND');
     return result;
   },
   createComplaint(input: CreateComplaintInput): Complaint {
-    const complaints = readJson(COMPLAINTS_KEY, seededComplaints);
+    const complaints = readJson(COMPLAINTS_KEY, seededComplaints());
     const complaint: Complaint = { id: crypto.randomUUID(), referenceNumber: `CMP-${String(Date.now()).slice(-6)}`, subject: input.subject, category: input.category, status: 'OPEN', relatedOrderId: input.relatedOrderId, relatedOrderItemId: input.relatedOrderItemId, createdAt: now(), updatedAt: now(), attachmentNames: input.attachments?.map((file) => file.name) ?? [], messages: [{ id: crypto.randomUUID(), author: 'CUSTOMER', message: input.message, createdAt: now() }] };
     complaints.unshift(complaint);
     writeJson(COMPLAINTS_KEY, complaints);
     return complaint;
   },
   addComplaintMessage(complaintId: string, message: string): Complaint {
-    const complaints = readJson(COMPLAINTS_KEY, seededComplaints);
+    const complaints = readJson(COMPLAINTS_KEY, seededComplaints());
     const complaint = complaints.find((candidate) => candidate.id === complaintId);
     if (!complaint) throw new ApiError('Complaint not found.', 404, 'COMPLAINT_NOT_FOUND');
     complaint.messages.push({ id: crypto.randomUUID(), author: 'CUSTOMER', message, createdAt: now() });
