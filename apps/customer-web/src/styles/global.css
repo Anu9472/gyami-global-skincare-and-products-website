@@ -3054,3 +3054,10 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .gyami-footer .gyami-footer-top { gap: 36px; padding-block: 44px 34px; }
 .gyami-footer h2 { margin-bottom: 12px; }
 .gyami-footer-top > div:not(:first-child) { gap: 8px; }
+/* Policy cards: number beside the heading, 3 columns on wide screens */
+.policy-page .policy-grid article { display: grid; grid-template-columns: auto 1fr; column-gap: 10px; align-content: start; padding: 16px 18px; border-radius: 16px; }
+.policy-page .policy-grid article > span { padding-top: 3px; }
+.policy-page .policy-grid h2 { margin: 0 0 6px; font-size: 1rem; }
+.policy-page .policy-grid p { grid-column: 1 / -1; font-size: .82rem; line-height: 1.55; }
+@media (min-width: 1100px) { .policy-page .policy-grid { grid-template-columns: repeat(3, 1fr); gap: 12px; } }
+.site-footer.gyami-footer { padding-top: 0; }
