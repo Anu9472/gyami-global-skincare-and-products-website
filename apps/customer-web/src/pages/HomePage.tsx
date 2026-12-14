@@ -63,7 +63,32 @@ export function HomePage() {
 
       <ScrollReveal><section className="gyami-story" id="our-story" aria-labelledby="story-title"><div className="shell gyami-story-grid"><div><p className="gyami-kicker">Indian origin · Global vision</p><h2 id="story-title">A modern Indian beauty house with a world of ambition.</h2></div><div><p>Born in India, GYAMI GLOBAL PRIVATE LIMITED is building a growing portfolio across premium skincare, personal care, haircare, and lifestyle beauty.</p><p>Our journey begins with skincare and continues toward a broader vision of modern luxury beauty—modern, refined, confident, and timeless.</p><Link className="button gyami-button--gold" to="/products">Begin your ritual <Sparkles size={17} /></Link></div></div></section></ScrollReveal>
 
-      <ScrollReveal><section className="gyami-manifesto" aria-labelledby="manifesto-title"><div className="shell gyami-manifesto-grid"><div className="gyami-manifesto-heading"><p className="gyami-kicker">Where science meets luxury</p><h2 id="manifesto-title">Beauty as a daily ritual.</h2><p>GYAMI® is a premium Indian beauty brand bringing together modern cosmetic science, refined aesthetics and the timeless art of personal care.</p></div><div className="gyami-manifesto-cards"><article><span>01</span><h3>Performance</h3><p>Carefully selected cosmetic ingredients and thoughtfully considered formulations developed around modern routines.</p></article><article><span>02</span><h3>Elegance</h3><p>Royal purple, champagne-gold accents and contemporary forms create a distinctive premium identity.</p></article><article><span>03</span><h3>Experience</h3><p>Products designed to look beautiful, feel luxurious and belong naturally in everyday moments of care.</p></article></div><blockquote><p>“Thoughtful Beauty. Refined Experience.”</p><span>GYAMI Global promise</span></blockquote><div className="gyami-manifesto-copy"><h3>Modern. Refined. Confident. Timeless.</h3><p>Luxury should not be reserved for special occasions. Whether it is a morning routine or an evening moment of self-care, GYAMI transforms familiar skincare into something considered, elegant and uniquely your own.</p><p>We believe in clear purpose and responsible communication—not exaggerated promises. As GYAMI Global grows, we remain committed to continuously improving our products, packaging, customer experience and brand standards.</p><Link className="gyami-text-link" to="/shipping-returns">Read our customer care policy <ArrowRight size={16} /></Link></div></div></section></ScrollReveal>
+      <ScrollReveal>
+        <section className="gyami-manifesto gyami-manifesto--compact" aria-labelledby="manifesto-title">
+          <div className="shell">
+            <div className="manifesto-top">
+              <div className="gyami-manifesto-heading">
+                <p className="gyami-kicker">Where science meets luxury</p>
+                <h2 id="manifesto-title">Beauty as a <em>daily ritual.</em></h2>
+                <p>GYAMI® is a premium Indian beauty brand bringing together modern cosmetic science, refined aesthetics and the timeless art of personal care.</p>
+              </div>
+              <div className="manifesto-cards">
+                <article><span className="manifesto-cards__icon"><FlaskConical /></span><div><small>01</small><h3>Performance</h3><p>Carefully selected ingredients and considered formulations for modern routines.</p></div></article>
+                <article><span className="manifesto-cards__icon"><Gem /></span><div><small>02</small><h3>Elegance</h3><p>Royal purple, champagne-gold accents and contemporary forms.</p></div></article>
+                <article><span className="manifesto-cards__icon"><Sparkles /></span><div><small>03</small><h3>Experience</h3><p>Made to look beautiful, feel luxurious and fit everyday care.</p></div></article>
+              </div>
+            </div>
+            <div className="manifesto-promise">
+              <blockquote><p>“Thoughtful beauty. <em>Refined experience.</em>”</p><span>GYAMI Global promise</span></blockquote>
+              <div className="manifesto-promise__copy">
+                <h3>Modern. Refined. Confident. Timeless.</h3>
+                <p>Luxury should not be reserved for special occasions. GYAMI turns your morning and evening skincare into something considered, elegant and your own.</p>
+                <Link className="manifesto-promise__link" to="/shipping-returns">Read our customer care policy <ArrowRight size={15} /></Link>
+              </div>
+            </div>
+          </div>
+        </section>
+      </ScrollReveal>
     </>
   );
 }

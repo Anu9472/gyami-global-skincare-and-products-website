@@ -2953,3 +2953,52 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .gyami-product-card .gyami-product-image--detergent img { object-fit: contain; }
 .gyami-product-card:hover .gyami-product-image img { transform: scale(1.03); }
 .gyami-product-card .gyami-product-info { min-height: 0; padding: 16px 20px 18px; }
+
+/* "Beauty as a daily ritual" (Dec 2026): about half the height. Heading and
+   three glass cards side by side, then one slim promise strip. */
+.gyami-manifesto--compact { padding: clamp(48px, 5vw, 72px) 0; }
+.manifesto-top { display: grid; grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr); gap: clamp(28px, 4vw, 56px); align-items: center; }
+.gyami-manifesto--compact .gyami-manifesto-heading { position: static; }
+.gyami-manifesto--compact .gyami-manifesto-heading h2 { max-width: none; margin: 10px 0 14px; font-size: clamp(2.1rem, 3.3vw, 3.2rem); font-weight: 600; line-height: 1.08; letter-spacing: -.01em; }
+.gyami-manifesto--compact .gyami-manifesto-heading h2 em { display: block; color: transparent; background: linear-gradient(100deg, #8a5a12, #c8922f 45%, #a86f1c); background-clip: text; -webkit-background-clip: text; font-style: italic; font-weight: 500; }
+.gyami-manifesto--compact .gyami-manifesto-heading > p:last-child { max-width: 440px; margin: 0; font-size: .95rem; line-height: 1.7; }
+.manifesto-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; }
+.manifesto-cards article { position: relative; display: grid; gap: 12px; padding: 18px 16px 16px; border: 1px solid transparent; border-radius: 20px; background: linear-gradient(rgba(255, 255, 255, .78), rgba(255, 255, 255, .62)) padding-box, linear-gradient(140deg, rgba(214, 172, 92, .65), rgba(122, 45, 134, .18) 45%, rgba(214, 172, 92, .45)) border-box; box-shadow: 0 14px 34px -18px rgba(55, 15, 62, .35); backdrop-filter: blur(10px); transition: transform .35s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease; }
+.manifesto-cards article:hover { transform: translateY(-5px); box-shadow: 0 24px 44px -18px rgba(55, 15, 62, .45); }
+.manifesto-cards__icon { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 12px; color: #fff8ea; background: linear-gradient(140deg, #4a1252, #7a2d86); box-shadow: 0 8px 18px -6px rgba(74, 18, 82, .55), inset 0 0 0 1px rgba(232, 194, 111, .45); transition: transform .35s ease; }
+.manifesto-cards article:hover .manifesto-cards__icon { transform: rotate(-6deg) scale(1.06); }
+.manifesto-cards__icon svg { width: 19px; height: 19px; color: #f0cf83; }
+.manifesto-cards small { color: #b57628; font-size: .62rem; font-weight: 850; letter-spacing: .16em; }
+.manifesto-cards h3 { margin: 2px 0 6px; color: #3e1045; font-size: 1.02rem; }
+.manifesto-cards p { margin: 0; color: #6b5e6b; font-size: .82rem; line-height: 1.55; }
+.manifesto-promise { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(20px, 4vw, 48px); align-items: center; margin-top: clamp(24px, 3vw, 36px); padding: clamp(20px, 2.4vw, 28px) clamp(22px, 3vw, 36px); overflow: hidden; border-radius: 24px; color: #fff8ed; background: radial-gradient(circle at 12% 20%, rgba(232, 188, 98, .22), transparent 40%), linear-gradient(120deg, #2d0433, #5a1663 60%, #3a0a42); box-shadow: 0 22px 50px -24px rgba(45, 4, 51, .7); }
+.manifesto-promise::before { content: ""; position: absolute; inset: 0; pointer-events: none; border-radius: inherit; background: linear-gradient(115deg, transparent 40%, rgba(255, 255, 255, .09) 50%, transparent 60%); background-size: 250% 100%; animation: philo-sheen 7s ease-in-out infinite; }
+.manifesto-promise blockquote { margin: 0; padding: 0 0 0 18px; border-left: 2px solid #d6ac5c; }
+.manifesto-promise blockquote p { margin: 0 0 8px; font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.35rem, 2.1vw, 1.9rem); font-weight: 500; line-height: 1.2; }
+.manifesto-promise blockquote em { color: #f0cf83; font-style: italic; }
+.manifesto-promise blockquote span { color: #e8c26f; font-size: .64rem; font-weight: 800; letter-spacing: .16em; text-transform: uppercase; }
+.manifesto-promise__copy h3 { margin: 0 0 6px; color: #fff3dc; font-size: 1rem; letter-spacing: .02em; }
+.manifesto-promise__copy p { margin: 0 0 10px; color: #dccfe0; font-size: .86rem; line-height: 1.6; }
+.manifesto-promise__link { display: inline-flex; align-items: center; gap: 8px; color: #f1ce7d; font-size: .74rem; font-weight: 800; letter-spacing: .12em; text-decoration: none; text-transform: uppercase; }
+.manifesto-promise__link:hover svg { transform: translateX(3px); }
+.manifesto-promise__link svg { transition: transform .25s ease; }
+.home-reveal .manifesto-cards article { opacity: 0; transform: translateY(18px); }
+.home-reveal.is-visible .manifesto-cards article { opacity: 1; transform: none; transition: opacity .7s ease, transform .8s cubic-bezier(.22, 1, .36, 1), box-shadow .35s ease; }
+.home-reveal.is-visible .manifesto-cards article:nth-child(2) { transition-delay: .1s; }
+.home-reveal.is-visible .manifesto-cards article:nth-child(3) { transition-delay: .2s; }
+.home-reveal.is-visible .manifesto-cards article:hover { transform: translateY(-5px); transition-delay: 0s; }
+@media (max-width: 980px) {
+  .manifesto-top, .manifesto-promise { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .manifesto-cards { grid-template-columns: 1fr; gap: 10px; }
+  .manifesto-cards article { grid-template-columns: auto 1fr; align-items: start; padding: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .manifesto-promise::before { animation: none; }
+  .home-reveal .manifesto-cards article { opacity: 1; transform: none; }
+}
+.gyami-manifesto .manifesto-promise blockquote { grid-column: auto; margin: 0; padding: 2px 0 2px 18px; border-radius: 0; background: none; box-shadow: none; }
+@media (min-width: 1100px) {
+  .gyami-collection .gyami-product-grid { max-width: 1040px; margin-inline: auto; column-gap: 20px; row-gap: 28px; }
+}
