@@ -1,6 +1,7 @@
 import { ApiError } from './errors';
 import { mockCategories, mockProducts } from './mockData';
-import { mockPostPurchase } from './mockPostPurchase';
+import { createDemoComplaints, createDemoOrders, demoCategories, demoNotifications, demoProducts, demoReviews } from './mockDemoData';
+import { configureMockPostPurchaseSeed, mockPostPurchase } from './mockPostPurchase';
 import type {
   Address,
   AddressInput,
@@ -50,13 +51,32 @@ function writeJson(key: string, value: unknown): void {
   window.localStorage.setItem(key, JSON.stringify(value));
 }
 
+/**
+ * Clearly labelled TEST data is shown unless the storefront is built with
+ * VITE_DEMO_DATA=false. Set that before a real launch.
+ */
+export const demoDataEnabledByDefault = import.meta.env.VITE_DEMO_DATA !== 'false';
+
+export interface MockMarketplaceOptions {
+  demoData?: boolean;
+}
+
+function withDemoReviewStats(product: Product): Product {
+  const reviews = demoReviews[product.id] ?? [];
+  if (!reviews.length) return product;
+  const rating = Math.round((reviews.reduce((total, review) => total + review.rating, 0) / reviews.length) * 10) / 10;
+  return { ...product, rating, reviewCount: reviews.length };
+}
+
+let catalog: Product[] = mockProducts;
+
 function getStoredCart(): StoredCartLine[] {
   return readJson<StoredCartLine[]>(CART_KEY, []);
 }
 
 function buildCart(): Cart {
   const lines: CartLine[] = getStoredCart().flatMap((stored) => {
-    const product = mockProducts.find((candidate) => candidate.id === stored.productId);
+    const product = catalog.find((candidate) => candidate.id === stored.productId);
     if (!product) return [];
     return [{
       id: stored.id,
@@ -88,7 +108,11 @@ function buildCart(): Cart {
   };
 }
 
-export function createMockMarketplaceApi(): MarketplaceApi {
+export function createMockMarketplaceApi(options: MockMarketplaceOptions = {}): MarketplaceApi {
+  const demoData = options.demoData ?? demoDataEnabledByDefault;
+  catalog = demoData ? [...mockProducts, ...demoProducts].map(withDemoReviewStats) : mockProducts;
+  const categories = demoData ? [...mockCategories, ...demoCategories] : mockCategories;
+  configureMockPostPurchaseSeed(demoData ? { orders: createDemoOrders, complaints: createDemoComplaints } : null);
   let lastQuote: CheckoutSummary | null = null;
 
   return {
@@ -98,14 +122,14 @@ export function createMockMarketplaceApi(): MarketplaceApi {
     },
     async getCategories() {
       await wait();
-      return mockCategories;
+      return categories;
     },
     async getProducts(query: ProductQuery): Promise<Paginated<Product>> {
       await wait();
       const page = Math.max(1, query.page ?? 1);
       const limit = Math.max(1, query.limit ?? 8);
       const search = query.search?.trim().toLowerCase();
-      let items = mockProducts.filter((product) =>
+      let items = catalog.filter((product) =>
         (!search || `${product.name} ${product.vendor.name} ${product.categoryName}`.toLowerCase().includes(search)) &&
         (!query.category || product.categoryId === query.category || product.categoryName.toLowerCase() === query.category.toLowerCase()) &&
         (!query.vendorId || product.vendor.id === query.vendorId) &&
@@ -129,13 +153,13 @@ export function createMockMarketplaceApi(): MarketplaceApi {
     },
     async getProduct(idOrSlug: string) {
       await wait();
-      const product = mockProducts.find((candidate) => candidate.id === idOrSlug || candidate.slug === idOrSlug);
+      const product = catalog.find((candidate) => candidate.id === idOrSlug || candidate.slug === idOrSlug);
       if (!product) throw new ApiError('Product not found.', 404, 'PRODUCT_NOT_FOUND');
       return product;
     },
-    async getProductReviews() {
+    async getProductReviews(productId: string) {
       await wait();
-      return [];
+      return demoData ? demoReviews[productId] ?? [] : [];
     },
     async login(input: LoginInput): Promise<AuthSession> {
       await wait();
@@ -189,7 +213,7 @@ export function createMockMarketplaceApi(): MarketplaceApi {
     },
     async addCartItem(productId: string, quantity: number) {
       await wait();
-      const product = mockProducts.find((candidate) => candidate.id === productId);
+      const product = catalog.find((candidate) => candidate.id === productId);
       if (!product) throw new ApiError('Product not found.', 404, 'PRODUCT_NOT_FOUND');
       if (product.stockStatus === 'OUT_OF_STOCK') throw new ApiError('This product is currently out of stock.', 409, 'OUT_OF_STOCK');
       const stored = getStoredCart();
@@ -204,7 +228,7 @@ export function createMockMarketplaceApi(): MarketplaceApi {
       const stored = getStoredCart();
       const line = stored.find((candidate) => candidate.id === itemId);
       if (!line) throw new ApiError('Cart item not found.', 404, 'CART_ITEM_NOT_FOUND');
-      const product = mockProducts.find((candidate) => candidate.id === line.productId);
+      const product = catalog.find((candidate) => candidate.id === line.productId);
       if (!product) throw new ApiError('Product not found.', 404, 'PRODUCT_NOT_FOUND');
       line.quantity = Math.max(1, Math.min(product.availableQuantity, quantity));
       writeJson(CART_KEY, stored);
@@ -372,7 +396,7 @@ export function createMockMarketplaceApi(): MarketplaceApi {
     },
     async getNotifications() {
       await wait();
-      return [];
+      return demoData ? demoNotifications : [];
     },
   };
 }
