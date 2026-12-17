@@ -11,11 +11,6 @@ const applications = [
     requiresMsg91Otp: true,
   },
   {
-    name: "vendor panel",
-    file: "apps/vendor-panel/vercel.json",
-    assetPath: "/vendor/assets/:path*",
-  },
-  {
     name: "admin panel",
     file: "apps/admin-panel/vercel.json",
     assetPath: "/admin/assets/:path*",

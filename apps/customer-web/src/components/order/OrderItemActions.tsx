@@ -46,7 +46,7 @@ export function OrderItemActions({ orderId, item }: { orderId: string; item: Ord
       {item.actions.canRaiseComplaint && <Link to={`/complaints?orderId=${encodeURIComponent(orderId)}&itemId=${encodeURIComponent(item.id)}`}><MessageSquare size={15} /> Raise complaint</Link>}
     </div>
     {mode === 'cancel' && <form className="inline-action-form" onSubmit={(event) => void cancelForm.handleSubmit(({ reason }) => cancel.mutate({ itemId: item.id, input: { reason } }, { onSuccess: close }))(event)}>
-      <h4>Cancel only this item</h4><p>Other vendors and items in the master order will not be cancelled.</p><textarea aria-label="Cancellation reason" placeholder="Reason for cancellation" {...cancelForm.register('reason')} />
+      <h4>Cancel only this item</h4><p>Other items in your order will not be cancelled.</p><textarea aria-label="Cancellation reason" placeholder="Reason for cancellation" {...cancelForm.register('reason')} />
       {cancelForm.formState.errors.reason && <small className="field-error">{cancelForm.formState.errors.reason.message}</small>}{cancel.isError && <p className="form-error">{getErrorMessage(cancel.error)}</p>}
       <div><button className="button button--secondary" type="button" onClick={close}>Keep item</button><button className="button button--danger" disabled={cancel.isPending}>Confirm item cancellation</button></div>
     </form>}
