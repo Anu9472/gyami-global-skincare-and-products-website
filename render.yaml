@@ -6,7 +6,7 @@ services:
     region: singapore
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run prisma:generate --workspace @gyami-global/api && npm run build --workspace @gyami-global/api
-    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
+    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:bootstrap-store-vendor --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
     healthCheckPath: /api/v1/health/ready
     envVars:
       - key: NODE_ENV
@@ -24,7 +24,10 @@ services:
       - key: CORS_ORIGINS
         sync: false
       - key: THROTTLE_REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: gyami-global-throttle
+          property: connectionString
       - key: METRICS_AUTH_TOKEN
         sync: false
       - key: TRUST_PROXY_HOPS
@@ -34,6 +37,17 @@ services:
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      # GYAMI's own store vendor (created at startup if missing). All optional.
+      - key: STORE_BUSINESS_NAME
+        value: GYAMI Global
+      - key: STORE_BUSINESS_EMAIL
+        sync: false
+      - key: STORE_BUSINESS_MOBILE
+        sync: false
+      - key: STORE_PICKUP_PINCODE
+        sync: false
+      - key: STORE_GSTIN
         sync: false
       - key: PRIVATE_UPLOAD_DIR
         value: /opt/render/project/src/apps/api/private-uploads
@@ -65,6 +79,14 @@ services:
         value: "7"
       - key: CHECKOUT_QUOTE_TTL_MINUTES
         value: "10"
+
+  # Redis-compatible store for API rate limiting (required in production).
+  - type: keyvalue
+    name: gyami-global-throttle
+    plan: free
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
 
 databases:
   - name: gyami-global-postgres

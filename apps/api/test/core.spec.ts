@@ -449,7 +449,7 @@ describe("platform security rules", () => {
       service.create(
         "customer-user",
         "product-id",
-        { orderItemId: "order-item-id", rating: 5, comment: "Excellent" } as any,
+        { orderItemId: "order-item-id", rating: 5, comment: "Excellent" },
         [{ originalname: "review.png", mimetype: "image/png", size: image.length, buffer: image } as Express.Multer.File],
       ),
     ).rejects.toThrow("database unavailable");
@@ -1576,7 +1576,7 @@ describe("platform security rules", () => {
           category: ComplaintCategory.PRODUCT,
           subject: "Damaged item",
           message: "The product arrived damaged.",
-        } as any,
+        },
         [file],
       ),
     ).rejects.toThrow("database unavailable");
