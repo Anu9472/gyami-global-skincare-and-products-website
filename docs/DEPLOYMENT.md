@@ -70,17 +70,17 @@ encrypted at rest.
 
 ## Vercel frontends
 
-Create three Vercel projects from the same Git repository with these Root
-Directories. The customer project is the public gateway; the admin and vendor
-projects are implementation origins reached through its rewrites.
+Create two Vercel projects from the same Git repository with these Root
+Directories. The customer project is the public gateway; the admin project is
+an implementation origin reached through its rewrites. (The former vendor panel
+has been removed: GYAMI Global is a single-seller store.)
 
 | Project | Root Directory | Production environment variables |
 | --- | --- | --- |
 | Customer / public gateway | `apps/customer-web` | `VITE_API_MODE=http`, `VITE_API_URL=https://<render-host>/api/v1` |
-| Vendor | `apps/vendor-panel` | `VITE_API_BASE_URL=https://<render-host>/api/v1` |
 | Admin | `apps/admin-panel` | `VITE_API_BASE_URL=https://<render-host>/api/v1` |
 
-All three frontend bundles fail fast in production if these API settings are
+Both frontend bundles fail fast in production if these API settings are
 missing. This deliberately prevents customer mock data or an unintended relative
 API endpoint from being used on a live domain.
 
@@ -95,12 +95,11 @@ Public routing is:
 
 - `/` and customer routes -> customer bundle
 - `/admin` and `/admin/*` -> existing admin bundle
-- `/vendor` and `/vendor/*` -> existing vendor bundle
 - `/api/*` -> Render API
 
-The admin and vendor production builds use `/admin/` and `/vendor/` asset and
-React Router bases. Their Vercel projects rewrite those deep links to the
-corresponding SPA entry point. The public gateway routes the prefixes before
+The admin production build uses `/admin/` asset and React Router bases. Its
+Vercel project rewrites those deep links to the SPA entry point. The public
+gateway routes the prefix before
 its customer SPA fallback, so it must remain the only user-facing domain.
 
 ## Post-deployment checks

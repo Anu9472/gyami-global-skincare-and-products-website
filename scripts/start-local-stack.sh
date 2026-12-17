@@ -36,7 +36,6 @@ start_service() {
 
 start_service "API (http://127.0.0.1:4000)" npm exec --workspace @gyami-global/api nest start -- --watch
 start_service "Customer storefront (http://127.0.0.1:5173)" npm run dev --workspace @gyami-global/customer-web
-start_service "Vendor panel (http://127.0.0.1:5174)" npm run dev --workspace @gyami-global/vendor-panel
 start_service "Admin panel (http://127.0.0.1:5175)" npm run dev --workspace @gyami-global/admin-panel
 
 echo "GYAMI Global local stack is starting. Press Ctrl+C once to stop all services."

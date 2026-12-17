@@ -14,36 +14,6 @@
       "source": "/Admin/:path*",
       "destination": "/admin/:path*",
       "permanent": true
-    },
-    {
-      "source": "/Vendor",
-      "destination": "/vendor",
-      "permanent": true
-    },
-    {
-      "source": "/Vendor/:path*",
-      "destination": "/vendor/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/Vender",
-      "destination": "/vendor",
-      "permanent": true
-    },
-    {
-      "source": "/Vender/:path*",
-      "destination": "/vendor/:path*",
-      "permanent": true
-    },
-    {
-      "source": "/vender",
-      "destination": "/vendor",
-      "permanent": true
-    },
-    {
-      "source": "/vender/:path*",
-      "destination": "/vendor/:path*",
-      "permanent": true
     }
   ],
   "headers": [
@@ -166,14 +136,6 @@
     {
       "source": "/admin/:path*",
       "destination": "https://admin-panel-eight-pi-37.vercel.app/admin/:path*"
-    },
-    {
-      "source": "/vendor",
-      "destination": "https://gyami-global-vendor-panel.vercel.app/vendor"
-    },
-    {
-      "source": "/vendor/:path*",
-      "destination": "https://gyami-global-vendor-panel.vercel.app/vendor/:path*"
     },
     {
       "source": "/api/:path*",
