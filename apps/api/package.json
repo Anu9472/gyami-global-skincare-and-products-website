@@ -17,6 +17,8 @@
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:bootstrap-production": "tsx prisma/bootstrap-production-admin.ts",
     "prisma:bootstrap-store-vendor": "tsx prisma/bootstrap-store-vendor.ts",
+    "prisma:bootstrap-customer": "tsx prisma/bootstrap-customer.ts",
+    "prisma:bootstrap-catalogue": "tsx prisma/bootstrap-catalogue.ts",
     "prisma:seed-home-hero": "tsx prisma/seed-home-hero.ts"
   },
   "dependencies": {

@@ -16,8 +16,8 @@ ephemeral web-service filesystem for regulated documents.
 
 During initial Blueprint creation, provide:
 
-- `CORS_ORIGINS`: the single public marketplace origin
-- `CUSTOMER_WEB_URL`: the single public marketplace origin
+- `CORS_ORIGINS` and `CUSTOMER_WEB_URL`: preset in `render.yaml` to the live
+  website origins; edit them there when a custom domain is added
 - `VENDOR_WEB_URL`: optional Vendor Panel origin used in password-reset links;
   defaults to `<CUSTOMER_WEB_URL>/vendor` in production
 - `THROTTLE_REDIS_URL`: managed Redis or Valkey `redis://`/`rediss://` URL for
@@ -28,6 +28,8 @@ During initial Blueprint creation, provide:
   documented and controlled.
 - `ADMIN_EMAIL`: initial production administrator email
 - `ADMIN_PASSWORD`: strong unique password (minimum 12 characters)
+- `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD`: optional pre-verified storefront
+  login for the owner; must be a different email from the administrator
 - `DOCUMENT_STORAGE_S3_BUCKET`: private, non-public bucket for KYC, support, and review files
 - `DOCUMENT_STORAGE_S3_REGION`: bucket region (or provider-specific value, such as `auto`)
 - `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` and `DOCUMENT_STORAGE_S3_SECRET_ACCESS_KEY`:
@@ -42,9 +44,9 @@ During initial Blueprint creation, provide:
 - `DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION=AES256`: explicitly requests
   encryption at rest for every private object. Use `aws:kms` or
   `aws:kms:dsse` with `DOCUMENT_STORAGE_S3_KMS_KEY_ID` when a customer-managed
-  KMS key and its rotation/audit controls are required. The selected
-  S3-compatible provider must support the standard S3 server-side-encryption
-  request headers.
+  KMS key and its rotation/audit controls are required. The header is not sent
+  to Cloudflare R2, which does not implement it and encrypts all objects at rest
+  itself; any other S3-compatible provider must support it.
 - `SMS_PROVIDER`: set to `MSG91` (the production default)
 - `MSG91_WIDGET_ID`: the OTP Widget ID shown in MSG91 Client Side Integration
 - `MSG91_WIDGET_TOKEN`: the widget-scoped client token selected in MSG91

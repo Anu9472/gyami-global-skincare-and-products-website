@@ -32,17 +32,23 @@ real customers arrive.
 
 | Variable | Value / where to get it |
 | --- | --- |
-| `CORS_ORIGINS` | `https://gyami-global-skincare-and-products.vercel.app,https://admin-panel-eight-pi-37.vercel.app` (comma-separated, HTTPS only, no trailing slash; add a custom domain here later) |
-| `CUSTOMER_WEB_URL` | `https://gyami-global-skincare-and-products.vercel.app` |
-| `METRICS_AUTH_TOKEN` | Any random string of 32+ characters, e.g. the output of `openssl rand -hex 32`. Only a monitoring tool needs it. |
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | The real admin login (password 12+ characters). Created once; never reset by later deploys. |
-| `DOCUMENT_STORAGE_S3_BUCKET` | A **private** bucket for KYC, complaint, return and review photos. AWS S3 (bucket in `ap-south-1`) or Cloudflare R2. |
-| `DOCUMENT_STORAGE_S3_REGION` | e.g. `ap-south-1` for AWS Mumbai, `auto` for R2 |
-| `DOCUMENT_STORAGE_S3_ENDPOINT` | Leave blank for AWS. For R2: `https://<account-id>.r2.cloudflarestorage.com` |
-| `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | An IAM user (AWS) or R2 API token limited to that one bucket: object read/write plus `ListBucket`. |
-| `DOCUMENT_STORAGE_S3_KMS_KEY_ID` | Leave blank (AES256 encryption is already on). |
-| `STORE_BUSINESS_EMAIL`, `STORE_BUSINESS_MOBILE`, `STORE_GSTIN` | Optional. GYAMI's own business details on its store record. |
-| `STORE_PICKUP_PINCODE` | 6-digit pincode of the warehouse Shiprocket collects from. See step 3. |
+| `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD` | The owner's own storefront login (password 12+ characters, a different email from the admin). Created once, already verified, so it works before MSG91 is connected. |
+| `STORE_PICKUP_PINCODE` | 6-digit pincode of the address Shiprocket collects from. Checkout needs it. See step 3. |
+| `DOCUMENT_STORAGE_S3_BUCKET` | Name of a **private** Cloudflare R2 bucket for complaint, return and review photos. |
+| `DOCUMENT_STORAGE_S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` (no bucket name at the end) |
+| `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on that one bucket. |
+
+`render.yaml` already holds the website addresses (`CORS_ORIGINS`,
+`CUSTOMER_WEB_URL`); add a custom domain there later. Render generates
+`METRICS_AUTH_TOKEN`.
+
+Using AWS S3 instead of R2: change `DOCUMENT_STORAGE_S3_REGION` in
+`render.yaml` to the bucket's region (e.g. `ap-south-1`) and leave the endpoint
+blank. The IAM user needs object read/write plus `ListBucket`.
+
+Optional, added in Render → `gyami-global-api` → Environment:
+`STORE_BUSINESS_EMAIL`, `STORE_BUSINESS_MOBILE`, `STORE_GSTIN`.
 
 The API refuses to start in production if Redis, the 32-character metrics
 token, the S3 bucket and region, or HTTPS `CORS_ORIGINS` are missing. The
@@ -51,20 +57,26 @@ reachable.
 
 On every start the API now also creates, if missing:
 
-- the admin account above,
+- the admin and customer accounts above,
 - one approved **GYAMI Global** store vendor (a locked internal account that
   cannot sign in), which admin-created products are filed under,
 - the two starter categories **Skincare** and **Home Care** (only when the
-  database has no categories yet).
+  database has no categories yet),
+- the six launch products with their photos, at **zero stock** (only when the
+  database has no products; turn off with `STORE_STARTER_CATALOGUE=false`).
 
-So the admin can add products straight after the first deploy. Category and
+The shop therefore looks the same as the demo after the switch, and nobody can
+buy a product until the admin enters its stock. Category and
 hero-slide images are stored in the database, so redeploys don't lose them.
 
 ## 3. Provider keys (Admin → System status → System configuration)
 
 These are saved encrypted in the database from the admin panel after the first
 deploy (or as Render environment variables of the same name). The API starts
-without them, but the feature using each one fails until it is set.
+without them, but the feature using each one fails until it is set. Checkout
+needs Shiprocket for its delivery charge, so **no order can be placed, not even
+cash on delivery, until Shiprocket is connected**. New customers cannot
+register until MSG91 is connected.
 
 | Keys | Where to get them | Needed for |
 | --- | --- | --- |
@@ -93,13 +105,14 @@ Environment Variables (Production), then redeploy:
 Rollback is instant: set `VITE_API_MODE=mock` again and redeploy. The demo
 admin login (`admin@gyami.test`) stops working in live mode; use `ADMIN_EMAIL`.
 
-After switching, add the real products in Admin → Products (the demo catalogue
-is browser-only data and does not carry over).
+After switching, open each product in Admin → Products, check its price, pack
+size, weight and GST rate (18% is a placeholder to confirm with your
+accountant), then enter the real stock.
 
 ## 5. Smoke test
 
-1. Admin: sign in, add one product with photos and stock.
-2. Storefront: product appears; sign in with mobile OTP; checkout with a
+1. Admin: sign in, enter stock for one product.
+2. Storefront: the product is in stock; sign in; checkout with a
    Razorpay test card; order shows in Admin → Orders.
 3. Admin: create the shipment; Shiprocket shows the order.
 4. Optional: `npm run verify:production-readiness` (see `docs/DEPLOYMENT.md`).
