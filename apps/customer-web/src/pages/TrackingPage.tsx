@@ -18,7 +18,7 @@ function ShipmentTrackingCard({ vendorOrder, initial }: { vendorOrder: VendorOrd
   const events = [...shipment.events].reverse();
   return <article className="tracking-card">
     <header>
-      <div><span>{vendorOrder.vendor.name}</span><h2>{shipment.carrier ?? shipment.provider}</h2><p>Vendor order #{vendorOrder.vendorOrderNumber ?? vendorOrder.id}</p></div>
+      <div><span>GYAMI Global</span><h2>{shipment.carrier ?? shipment.provider}</h2><p>Shipment #{vendorOrder.vendorOrderNumber ?? vendorOrder.id}</p></div>
       <StatusBadge status={shipment.status} />
     </header>
     <div className="tracking-identifiers"><span><strong>AWB</strong>{shipment.awb ?? 'Pending assignment'}</span>{shipment.estimatedDelivery && <span><strong>Estimated delivery</strong>{deliveryEstimate(shipment.estimatedDelivery)}</span>}</div>
@@ -34,7 +34,7 @@ function ShipmentTrackingCard({ vendorOrder, initial }: { vendorOrder: VendorOrd
 
 function ShipmentPendingCard({ vendorOrder }: { vendorOrder: VendorOrder }) {
   const cancelled = vendorOrder.status === 'CANCELLED';
-  return <article className="tracking-card tracking-card--pending"><header><div><span>{vendorOrder.vendor.name}</span><h2>{cancelled ? 'Shipment cancelled' : 'Preparing your shipment'}</h2><p>Vendor order #{vendorOrder.vendorOrderNumber ?? vendorOrder.id}</p></div><StatusBadge status={vendorOrder.status} /></header><div className="tracking-awaiting"><PackageSearch /><div><strong>{cancelled ? 'No carrier tracking is expected' : 'AWB and tracking are not available yet'}</strong><p>{cancelled ? 'This vendor order was cancelled before a shipment was created.' : 'GYAMI Global is preparing the order. Tracking will appear automatically after the backend creates its shipment.'}</p></div></div></article>;
+  return <article className="tracking-card tracking-card--pending"><header><div><span>GYAMI Global</span><h2>{cancelled ? 'Shipment cancelled' : 'Preparing your shipment'}</h2><p>Shipment #{vendorOrder.vendorOrderNumber ?? vendorOrder.id}</p></div><StatusBadge status={vendorOrder.status} /></header><div className="tracking-awaiting"><PackageSearch /><div><strong>{cancelled ? 'No carrier tracking is expected' : 'AWB and tracking are not available yet'}</strong><p>{cancelled ? 'This shipment was cancelled before a shipment was created.' : 'GYAMI Global is preparing the order. Tracking will appear automatically after the backend creates its shipment.'}</p></div></div></article>;
 }
 
 export function TrackingPage() {
