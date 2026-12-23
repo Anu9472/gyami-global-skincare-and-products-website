@@ -2823,8 +2823,8 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
 .gallery .thumbnails button.active { border-color: #7a2d86; box-shadow: 0 0 0 3px rgba(214, 172, 92, .45); }
 .gallery .thumbnails img { width: 100%; height: 100%; object-fit: cover; border-radius: 7px; background: #f6f0f8; }
 .gallery-stage { position: relative; min-width: 0; }
-.gallery .gallery-main { width: 100%; max-width: 560px; aspect-ratio: 4 / 5; height: auto; margin: 0 auto; display: grid; place-items: center; background: linear-gradient(160deg, #f8f2fa, #efe4f3); cursor: zoom-in; }
-.gallery .gallery-main > img, .gallery .gallery-main--gold-kesar-facewash > img { width: 100%; height: 100%; max-height: none; min-height: 0; object-fit: contain; transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); transition: transform .25s ease; }
+.gallery .gallery-main { width: 100%; max-width: 560px; aspect-ratio: 3 / 4; height: auto; margin: 0 auto; display: grid; place-items: center; background: linear-gradient(160deg, #f8f2fa, #efe4f3); cursor: zoom-in; }
+.gallery .gallery-main > img, .gallery .gallery-main--gold-kesar-facewash > img { width: 100%; height: 100%; max-height: none; min-height: 0; object-fit: cover; transform-origin: var(--zoom-x, 50%) var(--zoom-y, 50%); transition: transform .25s ease; }
 .gallery .gallery-main.is-zoomed > img { transform: scale(2); }
 .gallery .gallery-main.is-zoomed .gallery-zoom { opacity: 0; }
 .gallery-zoom { transition: opacity .2s ease; }
@@ -2836,7 +2836,7 @@ h2 { font-size: clamp(1.8rem, 3vw, 2.7rem); line-height: 1.12; }
 .gallery-nav:hover { background: #fff; color: #7a2d86; }
 .gallery-count { position: absolute; left: 14px; bottom: 14px; padding: 4px 10px; border-radius: 999px; color: #fff; background: rgba(42, 11, 48, .7); font-size: .72rem; font-weight: 700; letter-spacing: .04em; pointer-events: none; }
 @media (min-width: 900px) {
-  .gallery .gallery-main { width: auto; height: min(540px, calc(100vh - 250px)); min-height: 380px; max-width: 100%; }
+  .gallery .gallery-main { width: 100%; max-width: max(285px, calc(min(540px, 100vh - 250px) * .75)); height: auto; min-height: 0; }
 }
 .pdp-lightbox { grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; background: rgba(24, 4, 28, .94); }
 .pdp-lightbox__frame { display: grid; justify-items: center; gap: 14px; min-width: 0; }

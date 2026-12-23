@@ -10,16 +10,15 @@ import { DEMO_ADMIN_CREDENTIALS } from "./demoCredentials";
 
 const MEDIA = "https://gyami-global-skincare-and-products.vercel.app/media";
 // Extra gallery photos for the demo catalogue, served from this app's public folder.
-// The numbers are the file names, in the order the photos are shown.
-const gallery = (folder: string, photos = [2, 3, 4, 5]) =>
-  photos.map((photo) => `/demo-media/gallery/${folder}/${photo}.webp`);
+const gallery = (folder: string) =>
+  [2, 3, 4, 5].map((photo) => `/demo-media/gallery/${folder}/${photo}.webp`);
 const GALLERY: Record<string, string[]> = {
   "prod-vitamin-c-facewash": gallery("vitamin-c"),
   "prod-charcoal-facewash": gallery("charcoal"),
   "prod-haldi-chandan-facewash": gallery("haldi"),
   "prod-gold-kesar-facewash": gallery("gold-kesar"),
-  "prod-facewash-trio-combo": gallery("trio", [2, 5, 3, 4]),
-  "prod-detergent-liquid": gallery("detergent", [4, 5, 2, 3]),
+  "prod-facewash-trio-combo": gallery("trio"),
+  "prod-detergent-liquid": gallery("detergent"),
 };
 const day = (offset: number) =>
   new Date(Date.UTC(2026, 11, 14 - offset, 9, 30)).toISOString();
