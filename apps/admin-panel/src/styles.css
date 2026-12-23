@@ -1275,14 +1275,29 @@ p {
 }
 
 /* Account recovery and My account */
-.form-success { color: #2f6b3c; font-size: .82rem; }
-.auth-link { justify-self: center; color: var(--green); font-size: .82rem; font-weight: 700; }
-.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; max-width: 860px; }
+.form-success { color: #2f6b3c; font-size: 16px; }
+.auth-link { justify-self: center; color: var(--green); font-size: 17px; font-weight: 700; }
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; max-width: 960px; }
 .account-form { display: grid; gap: 12px; }
 .account-form h2, .account-form p { margin: 0; }
-.account-form p { color: var(--muted); font-size: .82rem; }
-.account-form label { display: grid; gap: 5px; font-weight: 700; }
-.account-form input { min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
+.account-form h2 { font-size: 22px; }
+.account-form p { color: var(--muted); font-size: 16px; }
+.account-form label { display: grid; gap: 6px; font-size: 16px; font-weight: 700; }
+.account-form input { min-width: 0; padding: 11px 12px; font-size: 17px; font-weight: 500; border: 1px solid var(--line); border-radius: 8px; }
 .account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 @media (max-width: 760px) { .account-grid { grid-template-columns: 1fr; } }
 .demo-credentials a { justify-self: start; color: inherit; font-weight: 700; text-decoration: underline; }
+.account-form .primary, .account-form .secondary { padding: 11px 18px; font-size: 16px; }
+.account-form .form-error, .account-form .demo-credentials { font-size: 16px; }
+
+/* Sign-in cards use larger type than the compact panel. */
+.login { height: auto; min-height: 100dvh; overflow: visible; }
+.login > form { width: min(500px, calc(100% - 24px)); margin: 20px 0; gap: 16px; }
+.login > form h2, .login > form p { margin: 0; }
+.login > form h2 { font-size: 28px; line-height: 1.2; }
+.login > form p { font-size: 17px; }
+.login > form label { color: var(--dark); font-size: 16px; }
+.login > form input { padding: 13px 14px; font-size: 18px; font-weight: 500; }
+.login > form .primary { padding: 14px 18px; font-size: 18px; }
+.login > form .form-error, .login > form .demo-credentials { font-size: 16px; }
+.login > form .demo-credentials span { font-size: 17px; overflow-wrap: anywhere; }
