@@ -40,6 +40,14 @@ POST /api/v1/auth/forgot-password
 
 POST /api/v1/auth/reset-password
 
+POST /api/v1/auth/admin/forgot-password
+
+POST /api/v1/auth/admin/change-password
+
+POST /api/v1/auth/admin/email-change
+
+POST /api/v1/auth/admin/email-change/confirm
+
 ---
 
 # 3. CUSTOMER

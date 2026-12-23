@@ -1273,3 +1273,16 @@ p {
   .export-range__dates label { flex: 1; }
   .export-actions button { flex: 1; }
 }
+
+/* Account recovery and My account */
+.form-success { color: #2f6b3c; font-size: .82rem; }
+.auth-link { justify-self: center; color: var(--green); font-size: .82rem; font-weight: 700; }
+.account-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 14px; max-width: 860px; }
+.account-form { display: grid; gap: 12px; }
+.account-form h2, .account-form p { margin: 0; }
+.account-form p { color: var(--muted); font-size: .82rem; }
+.account-form label { display: grid; gap: 5px; font-weight: 700; }
+.account-form input { min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px; }
+.account-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 760px) { .account-grid { grid-template-columns: 1fr; } }
+.demo-credentials a { justify-self: start; color: inherit; font-weight: 700; text-decoration: underline; }

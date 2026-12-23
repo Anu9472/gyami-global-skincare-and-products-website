@@ -66,6 +66,7 @@ const routeCases = [
   ["/reports", "Reports"],
   ["/audit", "Audit logs"],
   ["/settings", "System configuration"],
+  ["/account", "My account"],
 ] as const;
 
 const removedVendorRoutes = ["/vendors", "/commission", "/ledger", "/settlements"] as const;

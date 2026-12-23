@@ -24,6 +24,7 @@ import {
   WalletCards,
   X,
   Upload,
+  UserCog,
   Users,
   Download,
 } from "lucide-react";
@@ -45,6 +46,7 @@ import { HomeHeroSlides } from "./HomeHeroSlides";
 import { ProductEditor, type EditableProduct } from "./ProductEditor";
 import { FulfilmentActions } from "./FulfilmentActions";
 import { ExportCenter } from "./ExportCenter";
+import { AccountPage, AuthShell, ForgotPassword, ResetPassword } from "./Account";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -65,6 +67,7 @@ const nav = [
   ["/export", "Export data", Download],
   ["/audit", "Audit logs", FileClock],
   ["/settings", "System status", Settings],
+  ["/account", "My account", UserCog],
 ] as const;
 class PageBoundary extends Component<
   { children: ReactNode },
@@ -186,35 +189,14 @@ function Layout() {
   );
 }
 function Login() {
-  const { session, login } = useAuth();
+  const { session, login, notice } = useAuth();
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
   const navTo = useNavigate();
   if (session) return <Navigate to="/" />;
   return (
-    <div className="login">
-      <section>
-        <div className="brand">
-          <span>G</span>
-          <div>
-            <strong>GYAMI Global</strong>
-            <small>Control centre</small>
-          </div>
-        </div>
-        <div>
-          <small>MARKETPLACE OPERATIONS</small>
-          <h1>
-            Steward trust.
-            <br />
-            Scale impact.
-          </h1>
-          <p>
-            Secure oversight for products, fulfilment, finance and customer
-            experience.
-          </p>
-        </div>
-      </section>
+    <AuthShell>
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -229,7 +211,8 @@ function Login() {
       >
         <ShieldCheck />
         <h2>Administrator sign in</h2>
-        <p>Use your seeded administrator credentials.</p>
+        <p>Use your administrator email and password.</p>
+        {notice && <span className="form-success" role="status">{notice}</span>}
         <label>
           Email or mobile
           <input
@@ -250,8 +233,9 @@ function Login() {
         {error && <span className="form-error">{error}</span>}
         {(import.meta.env.DEV || isDemoMode) && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
         <button className="primary">Sign in securely</button>
+        <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 interface Dashboard {
@@ -1241,7 +1225,7 @@ function System() {
                 </p>
               </div>
             </section>
-            {(["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91"] as const).map(
+            {(["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91", "BREVO"] as const).map(
               (provider) => {
                 const settings = q.data.filter(
                   (setting) => setting.provider === provider,
@@ -1323,7 +1307,7 @@ function System() {
 
 interface IntegrationSetting {
   key: string;
-  provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91";
+  provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91" | "BREVO";
   label: string;
   secret: boolean;
   required?: boolean;
@@ -1383,6 +1367,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Protected />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
@@ -1411,6 +1397,7 @@ export function App() {
           <Route path="export" element={<ExportCenter />} />
           <Route path="audit" element={<Resource kind="audit" />} />
           <Route path="settings" element={<System />} />
+          <Route path="account" element={<AccountPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

@@ -248,7 +248,13 @@ export class AuthService {
         OR: [{ email: identifier.toLowerCase() }, { mobile: identifier }],
       },
     });
-    if (!user || user.status !== UserStatus.ACTIVE) {
+    // Administrators reset through /auth/admin/forgot-password, so this public
+    // storefront endpoint treats them like an unknown account.
+    if (
+      !user ||
+      user.status !== UserStatus.ACTIVE ||
+      user.role === Role.ADMIN
+    ) {
       return {
         ...genericResponse,
         challengeToken: await this.signOtpChallenge(
@@ -297,10 +303,10 @@ export class AuthService {
       }),
     ]);
 
-    const resetBaseUrl =
-      user.role === Role.VENDOR
-        ? this.config.get<string>("VENDOR_WEB_URL", "http://localhost:5174")
-        : this.config.get<string>("CUSTOMER_WEB_URL", "http://localhost:5173");
+    const resetBaseUrl = this.config.get<string>(
+      "VENDOR_WEB_URL",
+      "http://localhost:5174",
+    );
     const resetUrl = `${resetBaseUrl.replace(/\/$/, "")}/reset-password?token=${encodeURIComponent(token)}`;
     await this.notifications?.sendWhatsApp(user.id, "password_reset", {
       resetUrl,

@@ -13,10 +13,16 @@ interface Auth {
   session: Session | null;
   login: (id: string, password: string) => Promise<void>;
   logout: () => Promise<void>;
+  /** Drops the local session after the server has already revoked it. */
+  clear: (notice: string) => void;
+  /** Shown on the sign-in page after `clear`. */
+  notice: string;
+  updateEmail: (email: string) => void;
 }
 const Context = createContext<Auth | null>(null);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [session, setSession] = useState(sessions.get());
+  const [notice, setNotice] = useState("");
   useEffect(() => {
     const expire = () => setSession(null);
     window.addEventListener("admin:expired", expire);
@@ -36,6 +42,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
         sessions.set(next);
         setSession(next);
+        setNotice("");
+      },
+      notice,
+      clear: (message) => {
+        sessions.clear();
+        setSession(null);
+        setNotice(message);
+      },
+      updateEmail: (email) => {
+        // Read the stored session: its tokens may have been refreshed since.
+        const current = sessions.get();
+        if (!current) return;
+        const next = { ...current, user: { ...current.user, email } };
+        sessions.set(next);
+        setSession(next);
       },
       logout: async () => {
         try {
@@ -46,7 +67,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         }
       },
     }),
-    [session],
+    [session, notice],
   );
   return <Context.Provider value={value}>{children}</Context.Provider>;
 }
