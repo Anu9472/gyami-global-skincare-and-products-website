@@ -195,7 +195,9 @@ POST /api/v1/shipments/vendor-orders/:id
 
 GET /api/v1/shipments/:id/tracking
 
-POST /api/v1/shipments/webhook/shiprocket
+POST /api/v1/shipments/admin/vendor-orders/:id (admin: books the courier and pickup for a packed order; safe to repeat)
+
+POST /api/v1/shipments/webhook/courier (also answers on webhook/shiprocket, which Shiprocket itself refuses)
 
 Shiprocket webhooks require the configured webhook secret. Verified events use
 the same atomic processing lease before shipment, order, and settlement state

@@ -7,23 +7,29 @@ const NEXT_STEP: Record<string, { status: string; label: string } | undefined> =
   PENDING: { status: "CONFIRMED", label: "Confirm order" },
   CONFIRMED: { status: "PROCESSING", label: "Start processing" },
   PROCESSING: { status: "PACKED", label: "Mark packed" },
-  PACKED: { status: "SHIPPED", label: "Ship" },
+  PACKED: { status: "SHIPPED", label: "Enter tracking number" },
   SHIPPED: { status: "DELIVERED", label: "Mark delivered" },
 };
 const CANCELLABLE = ["PENDING", "CONFIRMED", "PROCESSING"];
 
 /** Pack, ship (with courier and tracking number), deliver or cancel one fulfilment. */
-export function FulfilmentActions({ id, status }: { id: string; status: string }) {
+export function FulfilmentActions({ id, status, shipment }: { id: string; status: string; shipment?: { provider?: string; awb?: string } }) {
   const qc = useQueryClient();
   const [shipping, setShipping] = useState(false);
   const [courier, setCourier] = useState("");
   const [awb, setAwb] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
+  const refresh = () =>
+    Promise.all(["admin-orders", "admin-order", "admin-shipments", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+  const book = useMutation({
+    mutationFn: () => api.post<{ awb: string; pickupRequested: boolean; pickupError?: string }>(`/shipments/admin/vendor-orders/${id}`, {}),
+    onSuccess: refresh,
+  });
   const update = useMutation({
     mutationFn: (body: Record<string, string | undefined>) => api.patch(`/admin/vendor-orders/${id}/status`, body),
     onSuccess: async () => {
       setShipping(false);
-      await Promise.all(["admin-orders", "admin-order", "admin-shipments", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+      await refresh();
     },
   });
   const next = NEXT_STEP[status];
@@ -49,11 +55,28 @@ export function FulfilmentActions({ id, status }: { id: string; status: string }
 
   return (
     <span className="fulfilment-actions">
-      {next && (
+      {status === "PACKED" && !shipment?.awb && (
         <button
           className="primary"
-          disabled={update.isPending}
-          onClick={() => (next.status === "SHIPPED" ? setShipping(true) : update.mutate({ status: next.status }))}
+          disabled={book.isPending}
+          onClick={() => {
+            if (window.confirm("Book a courier with Shiprocket? The delivery charge is taken from your Shiprocket wallet.")) book.mutate();
+          }}
+        >
+          {book.isPending ? "Booking…" : "Ship with Shiprocket"}
+        </button>
+      )}
+      {next && (
+        <button
+          className={next.status === "SHIPPED" ? "secondary" : "primary"}
+          disabled={update.isPending || book.isPending}
+          onClick={() => {
+            if (next.status !== "SHIPPED") return update.mutate({ status: next.status });
+            // A courier booked through Shiprocket keeps its own details.
+            setCourier(shipment?.awb ? (shipment.provider ?? "") : "");
+            setAwb(shipment?.awb ?? "");
+            setShipping(true);
+          }}
         >
           {next.label}
         </button>
@@ -69,7 +92,14 @@ export function FulfilmentActions({ id, status }: { id: string; status: string }
           Cancel order
         </button>
       )}
-      {update.error && <small className="form-error">{update.error.message}</small>}
+      {book.data && (
+        <small role="status">
+          {book.data.pickupRequested
+            ? "Courier booked and pickup requested. Print the label in Shiprocket."
+            : `Courier booked, but the pickup was not scheduled: ${book.data.pickupError ?? "unknown reason"}. Schedule it in Shiprocket.`}
+        </small>
+      )}
+      {(book.error ?? update.error) && <small className="form-error">{(book.error ?? update.error)?.message}</small>}
     </span>
   );
 }

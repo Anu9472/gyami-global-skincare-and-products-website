@@ -1,4 +1,4 @@
-import { PrismaClient, Role, UserStatus, VendorStatus } from "@prisma/client";
+import { PrismaClient, ProductType, Role, UserStatus, VendorStatus } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 
@@ -35,6 +35,7 @@ async function bootstrapStoreVendor() {
     await ensureStoreVendor();
   }
   await ensureStarterCategories();
+  await ensureCommissionRules();
 }
 
 async function ensureStoreVendor() {
@@ -106,6 +107,22 @@ async function ensureStarterCategories() {
     skipDuplicates: true,
   });
   console.log("Created the starter categories Skincare and Home Care.");
+}
+
+/**
+ * Orders are refused without a commission rule for the product type. The store
+ * sells its own products, so nothing is deducted until a rule is added.
+ */
+async function ensureCommissionRules() {
+  if ((await prisma.commissionRule.count()) > 0) return;
+  await prisma.commissionRule.createMany({
+    data: Object.values(ProductType).map((productType) => ({
+      productType,
+      percentage: 0,
+      effectiveFrom: new Date(),
+    })),
+  });
+  console.log("Created 0% commission rules for the store's own products.");
 }
 
 bootstrapStoreVendor()
