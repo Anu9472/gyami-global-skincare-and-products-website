@@ -30,6 +30,12 @@ During initial Blueprint creation, provide:
 - `ADMIN_PASSWORD`: strong unique password (minimum 12 characters)
 - `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD`: optional pre-verified storefront
   login for the owner; must be a different email from the administrator
+- `DOCUMENT_STORAGE_PROVIDER`: `database` (set in `render.yaml`) keeps private
+  files in PostgreSQL, encrypted with `BANK_DATA_ENCRYPTION_KEY` (losing that key
+  makes them unreadable), and needs no other setting. They share the database's
+  size limit and backups, so move to `s3` when uploads grow; files already
+  stored are not copied across. The `DOCUMENT_STORAGE_S3_*` settings below
+  apply only to `s3`.
 - `DOCUMENT_STORAGE_S3_BUCKET`: private, non-public bucket for KYC, support, and review files
 - `DOCUMENT_STORAGE_S3_REGION`: bucket region (or provider-specific value, such as `auto`)
 - `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` and `DOCUMENT_STORAGE_S3_SECRET_ACCESS_KEY`:

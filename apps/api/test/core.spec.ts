@@ -38,6 +38,7 @@ import {
   requestPathForLog,
 } from "../src/common/request-logging.middleware";
 import { validateEnvironment } from "../src/config/environment";
+import { FieldEncryptionService } from "../src/common/field-encryption.service";
 import type { PrismaService } from "../src/database/prisma.service";
 import { PrivateObjectStorageService } from "../src/storage/private-object-storage.service";
 import { hasExpectedFileSignature } from "../src/storage/file-signature";
@@ -389,7 +390,7 @@ describe("platform security rules", () => {
         return value;
       },
     } as unknown as ConfigService;
-    const storage = new PrivateObjectStorageService(config);
+    const storage = new PrivateObjectStorageService(config, {} as PrismaService, {} as FieldEncryptionService);
     const reviews = new ReviewsService(
       {} as PrismaService,
       config,
@@ -1406,7 +1407,7 @@ describe("platform security rules", () => {
         if (!value) throw new Error(`Missing ${key}`);
         return value;
       },
-    } as unknown as ConfigService);
+    } as unknown as ConfigService, {} as PrismaService, {} as FieldEncryptionService);
     const send = vi.fn().mockResolvedValue(undefined);
     (storage as unknown as { s3: { send: typeof send } }).s3 = { send };
 
@@ -1433,7 +1434,7 @@ describe("platform security rules", () => {
         CORS_ORIGINS: "https://marketplace.example",
         DOCUMENT_STORAGE_PROVIDER: "local",
       }),
-    ).toThrow("Production requires S3-compatible private document storage");
+    ).toThrow("Production requires s3 or database private document storage");
   });
 
   it("rejects simulated delivery and unsupported provider names in production", () => {
@@ -1498,7 +1499,7 @@ describe("platform security rules", () => {
         return value;
       },
     } as unknown as ConfigService;
-    const storage = new PrivateObjectStorageService(config);
+    const storage = new PrivateObjectStorageService(config, {} as PrismaService, {} as FieldEncryptionService);
     try {
       await storage.put("vendors/vendor-1/pan.pdf", Buffer.from("document"), "application/pdf");
       await expect(storage.get("vendors/vendor-1/pan.pdf")).resolves.toEqual(

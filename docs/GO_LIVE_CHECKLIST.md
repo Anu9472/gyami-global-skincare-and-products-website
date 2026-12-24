@@ -35,25 +35,20 @@ real customers arrive.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | The real admin login (password 12+ characters). Created once; never reset by later deploys. |
 | `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD` | The owner's own storefront login (password 12+ characters, a different email from the admin). Created once, already verified, so it works before MSG91 is connected. |
 | `STORE_PICKUP_PINCODE` | 6-digit pincode of the address Shiprocket collects from. Checkout needs it. See step 3. |
-| `DOCUMENT_STORAGE_S3_BUCKET` | Name of a **private** Cloudflare R2 bucket for complaint, return and review photos. |
-| `DOCUMENT_STORAGE_S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` (no bucket name at the end) |
-| `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on that one bucket. |
 
 `render.yaml` already holds the website addresses (`CORS_ORIGINS`,
 `CUSTOMER_WEB_URL`); add a custom domain there later. Render generates
 `METRICS_AUTH_TOKEN`.
 
-Using AWS S3 instead of R2: change `DOCUMENT_STORAGE_S3_REGION` in
-`render.yaml` to the bucket's region (e.g. `ap-south-1`) and leave the endpoint
-blank. The IAM user needs object read/write plus `ListBucket`.
+Complaint, return and review photos are stored in the Postgres database, so no
+storage account is needed. They count towards its 1 GB free limit. To use a
+private bucket later, see `DOCUMENT_STORAGE_PROVIDER` in `docs/DEPLOYMENT.md`.
 
 Optional, added in Render → `gyami-global-api` → Environment:
 `STORE_BUSINESS_EMAIL`, `STORE_BUSINESS_MOBILE`, `STORE_GSTIN`.
 
 The API refuses to start in production if Redis, the 32-character metrics
-token, the S3 bucket and region, or HTTPS `CORS_ORIGINS` are missing. The
-health check (`/api/v1/health/ready`) also fails until the S3 bucket is
-reachable.
+token, or HTTPS `CORS_ORIGINS` are missing.
 
 On every start the API now also creates, if missing:
 

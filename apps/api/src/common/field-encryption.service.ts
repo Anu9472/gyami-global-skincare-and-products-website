@@ -40,4 +40,28 @@ export class FieldEncryptionService {
       decipher.final(),
     ]).toString("utf8");
   }
+
+  /** Encrypts file contents as IV (12 bytes), auth tag (16 bytes), ciphertext. */
+  encryptBytes(value: Uint8Array): Uint8Array<ArrayBuffer> {
+    const iv = randomBytes(12);
+    const cipher = createCipheriv("aes-256-gcm", this.key, iv);
+    const encrypted = Buffer.concat([cipher.update(value), cipher.final()]);
+    return Uint8Array.from(
+      Buffer.concat([iv, cipher.getAuthTag(), encrypted]),
+    );
+  }
+
+  decryptBytes(value: Uint8Array): Buffer {
+    const decipher = createDecipheriv(
+      "aes-256-gcm",
+      this.key,
+      value.subarray(0, 12),
+      { authTagLength: 16 },
+    );
+    decipher.setAuthTag(value.subarray(12, 28));
+    return Buffer.concat([
+      decipher.update(value.subarray(28)),
+      decipher.final(),
+    ]);
+  }
 }

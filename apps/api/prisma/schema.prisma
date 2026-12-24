@@ -1007,3 +1007,12 @@ model ProviderEvent {
   @@index([processedAt, processingAt])
   @@index([createdAt])
 }
+
+/// Private uploads (complaint, return, review and KYC files) when
+/// DOCUMENT_STORAGE_PROVIDER=database. data is AES-256-GCM encrypted by the API.
+model PrivateObject {
+  key         String   @id
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
+}
