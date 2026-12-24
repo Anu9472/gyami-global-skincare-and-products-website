@@ -5,6 +5,7 @@ import {
   HttpException,
   HttpStatus,
   Injectable,
+  Logger,
   Optional,
   ServiceUnavailableException,
   UnauthorizedException,
@@ -32,6 +33,7 @@ import type {
   ResetPasswordDto,
   VerifyOtpDto,
 } from "./auth.dto";
+import { CustomerEmailOtpService } from "./customer-email-otp.service";
 import { CustomerOtpProvider } from "./customer-otp-provider";
 import { GoogleIdentityService } from "./google-identity.service";
 
@@ -47,6 +49,8 @@ interface OtpChallengePayload {
 
 @Injectable()
 export class AuthService {
+  private readonly logger = new Logger(AuthService.name);
+
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
@@ -54,6 +58,7 @@ export class AuthService {
     @Optional() private readonly notifications?: NotificationsService,
     @Optional() private readonly customerOtp?: CustomerOtpProvider,
     @Optional() private readonly googleIdentity?: GoogleIdentityService,
+    @Optional() private readonly emailOtp?: CustomerEmailOtpService,
   ) {}
 
   async register(input: RegisterDto): Promise<Record<string, unknown>> {
@@ -152,7 +157,11 @@ export class AuthService {
         lockedUntil: null,
       },
     });
-    if (user.role === Role.CUSTOMER && !user.mobileVerifiedAt) {
+    if (
+      user.role === Role.CUSTOMER &&
+      !user.mobileVerifiedAt &&
+      !user.emailVerifiedAt
+    ) {
       return this.createCustomerOtpChallenge(
         user,
         VerificationOtpPurpose.ACCOUNT_VERIFICATION,
@@ -171,9 +180,15 @@ export class AuthService {
       if (user.role !== Role.CUSTOMER || user.status !== UserStatus.ACTIVE) {
         throw new UnauthorizedException("This Google account cannot sign in here");
       }
+      // Nobody proved they own this address before, so whoever registered it
+      // with a password must not keep access to the Google owner's account.
+      const neverVerified = !user.emailVerifiedAt && !user.mobileVerifiedAt;
       user = await this.prisma.user.update({
         where: { id: user.id },
         data: {
+          ...(neverVerified
+            ? { passwordHash: await hash(randomBytes(32).toString("base64url"), 12) }
+            : {}),
           emailVerifiedAt: user.emailVerifiedAt ?? new Date(),
           lastLoginAt: new Date(),
           failedLoginAttempts: 0,
@@ -243,11 +258,28 @@ export class AuthService {
     const genericResponse: Record<string, unknown> = {
       message: "If the account exists, reset instructions will be sent securely.",
     };
+    const byEmail = await this.sendsCodesByEmail();
     const user = await this.prisma.user.findFirst({
       where: {
         OR: [{ email: identifier.toLowerCase() }, { mobile: identifier }],
       },
     });
+    if (byEmail && (!user || user.role !== Role.VENDOR)) {
+      if (user?.role === Role.CUSTOMER && user.status === UserStatus.ACTIVE)
+        this.sendResetCodeInBackground(user);
+      // The same answer for every identifier, so it never reveals an account.
+      return {
+        ...genericResponse,
+        ...(await this.emailOtpChallenge(
+          user?.id ?? randomUUID(),
+          "customer_password_reset",
+          identifier.includes("@")
+            ? this.maskIdentifier(identifier)
+            : "your registered email",
+        )),
+        message: genericResponse.message,
+      };
+    }
     // Administrators reset through /auth/admin/forgot-password, so this public
     // storefront endpoint treats them like an unknown account.
     if (
@@ -405,13 +437,27 @@ export class AuthService {
     const purpose = payload.type === "customer_password_reset"
       ? VerificationOtpPurpose.PASSWORD_RESET
       : VerificationOtpPurpose.ACCOUNT_VERIFICATION;
+    const byEmail = await this.sendsCodesByEmail();
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
+    if (byEmail && purpose === VerificationOtpPurpose.PASSWORD_RESET) {
+      if (user?.role === Role.CUSTOMER && user.status === UserStatus.ACTIVE)
+        this.sendResetCodeInBackground(user);
+      return this.emailOtpChallenge(
+        payload.sub,
+        payload.type,
+        "your registered email",
+      );
+    }
     if (!user || user.role !== Role.CUSTOMER || user.status !== UserStatus.ACTIVE) {
       throw new BadRequestException("Verification request is invalid or expired");
     }
-    if (purpose === VerificationOtpPurpose.ACCOUNT_VERIFICATION && user.mobileVerifiedAt) {
+    if (
+      purpose === VerificationOtpPurpose.ACCOUNT_VERIFICATION &&
+      (user.mobileVerifiedAt || user.emailVerifiedAt)
+    ) {
       throw new BadRequestException("Account is already verified. Please sign in.");
     }
+    if (byEmail) return this.createCustomerOtpChallenge(user, purpose);
     const otp = await this.customerOtpConfiguration(user);
     return {
       message: "MSG91 is ready to resend the verification code securely",
@@ -423,28 +469,50 @@ export class AuthService {
     };
   }
 
-  async verifyCustomerAccountOtp(challengeToken: string, accessToken: string) {
+  async verifyCustomerAccountOtp(
+    challengeToken: string,
+    accessToken?: string,
+    code?: string,
+  ) {
     const payload = await this.verifyOtpChallenge(challengeToken, "customer_account_verification");
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
     if (!user || user.role !== Role.CUSTOMER || user.status !== UserStatus.ACTIVE) {
       throw new BadRequestException("Verification code is invalid or expired");
     }
-    await this.verifyCustomerOtpAccessToken(user, accessToken);
+    await this.verifyCustomerProof(
+      user,
+      VerificationOtpPurpose.ACCOUNT_VERIFICATION,
+      accessToken,
+      code,
+    );
     const verifiedAt = new Date();
+    const verified =
+      code === undefined
+        ? { mobileVerifiedAt: verifiedAt }
+        : { emailVerifiedAt: verifiedAt };
     await this.prisma.user.update({
       where: { id: user.id },
-      data: { mobileVerifiedAt: verifiedAt, lastLoginAt: verifiedAt },
+      data: { ...verified, lastLoginAt: verifiedAt },
     });
-    return this.createSession({ ...user, mobileVerifiedAt: verifiedAt });
+    return this.createSession({ ...user, ...verified });
   }
 
-  async verifyPasswordResetOtp(challengeToken: string, accessToken: string) {
+  async verifyPasswordResetOtp(
+    challengeToken: string,
+    accessToken?: string,
+    code?: string,
+  ) {
     const payload = await this.verifyOtpChallenge(challengeToken, "customer_password_reset");
     const user = await this.prisma.user.findUnique({ where: { id: payload.sub } });
     if (!user || user.role !== Role.CUSTOMER || user.status !== UserStatus.ACTIVE) {
       throw new BadRequestException("Verification code is invalid or expired");
     }
-    await this.verifyCustomerOtpAccessToken(user, accessToken);
+    await this.verifyCustomerProof(
+      user,
+      VerificationOtpPurpose.PASSWORD_RESET,
+      accessToken,
+      code,
+    );
     const token = randomBytes(32).toString("hex");
     const tokenHash = createHash("sha256").update(token).digest("hex");
     const expiresAt = new Date(Date.now() + 15 * 60_000);
@@ -540,11 +608,19 @@ export class AuthService {
     user: User,
     purpose: VerificationOtpPurpose,
   ): Promise<Record<string, unknown>> {
-    const otp = await this.customerOtpConfiguration(user);
     const type: OtpChallengePayload["type"] =
       purpose === VerificationOtpPurpose.PASSWORD_RESET
         ? "customer_password_reset"
         : "customer_account_verification";
+    if (this.emailOtp && (await this.sendsCodesByEmail())) {
+      await this.emailOtp.send(user, purpose);
+      return this.emailOtpChallenge(
+        user.id,
+        type,
+        this.maskIdentifier(user.email ?? ""),
+      );
+    }
+    const otp = await this.customerOtpConfiguration(user);
     return {
       verificationRequired: true,
       challengeToken: await this.signOtpChallenge(user.id, type),
@@ -554,6 +630,52 @@ export class AuthService {
       resendAfterSeconds: this.otpCooldownSeconds(),
       otp,
     };
+  }
+
+  /** MSG91 sends the codes by SMS once it is set up; until then Brevo emails them. */
+  private async sendsCodesByEmail(): Promise<boolean> {
+    if (!this.emailOtp || !(await this.emailOtp.isConfigured())) return false;
+    return !(await this.customerOtp?.isConfigured());
+  }
+
+  private async emailOtpChallenge(
+    userId: string,
+    type: OtpChallengePayload["type"],
+    maskedDestination: string,
+  ) {
+    return {
+      verificationRequired: true,
+      challengeToken: await this.signOtpChallenge(userId, type),
+      maskedDestination,
+      message: "Verification code sent by email",
+      expiresInMinutes: this.emailOtp?.expiresInMinutes,
+      resendAfterSeconds: this.emailOtp?.resendAfterSeconds,
+      otp: { provider: "EMAIL" as const },
+    };
+  }
+
+  /** Not awaited: a slower answer would reveal that the account exists. */
+  private sendResetCodeInBackground(user: User) {
+    void this.emailOtp
+      ?.send(user, VerificationOtpPurpose.PASSWORD_RESET)
+      .catch((error: unknown) =>
+        this.logger.warn(
+          `Password reset code not sent: ${error instanceof Error ? error.message : "unknown error"}`,
+        ),
+      );
+  }
+
+  private async verifyCustomerProof(
+    user: User,
+    purpose: VerificationOtpPurpose,
+    accessToken?: string,
+    code?: string,
+  ) {
+    if (code !== undefined && this.emailOtp)
+      return this.emailOtp.consume(user, purpose, code);
+    if (!accessToken)
+      throw new BadRequestException("Verification code is invalid or expired");
+    return this.verifyCustomerOtpAccessToken(user, accessToken);
   }
 
   private async customerOtpConfiguration(user: User) {
@@ -636,7 +758,8 @@ export class AuthService {
     code: string,
   ) {
     const challenge = await this.prisma.verificationOtp.findFirst({
-      where: { userId, purpose, consumedAt: null },
+      // Emailed codes carry the address and never prove a mobile number.
+      where: { userId, purpose, consumedAt: null, newEmail: null },
       orderBy: { createdAt: "desc" },
     });
     if (!challenge || challenge.expiresAt.getTime() <= Date.now() || challenge.attempts >= 5) {

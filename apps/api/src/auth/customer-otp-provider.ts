@@ -17,6 +17,15 @@ export interface CustomerOtpClientConfiguration {
 export class CustomerOtpProvider {
   constructor(private readonly settings: IntegrationSettingsService) {}
 
+  async isConfigured(): Promise<boolean> {
+    const values = await Promise.all([
+      this.settings.get("MSG91_AUTH_KEY"),
+      this.settings.get("MSG91_WIDGET_ID"),
+      this.settings.get("MSG91_WIDGET_TOKEN"),
+    ]);
+    return values.every(Boolean);
+  }
+
   async getClientConfiguration(mobile: string): Promise<CustomerOtpClientConfiguration> {
     const [widgetId, tokenAuth] = await Promise.all([
       this.settings.get("MSG91_WIDGET_ID"),
@@ -24,7 +33,7 @@ export class CustomerOtpProvider {
     ]);
     if (!widgetId || !tokenAuth) {
       throw new ServiceUnavailableException(
-        "Customer OTP is not configured. Add the MSG91 Widget ID and client token in Admin integration settings.",
+        "Customer verification codes are not configured. Add the Brevo or MSG91 details in Admin integration settings.",
       );
     }
     return {

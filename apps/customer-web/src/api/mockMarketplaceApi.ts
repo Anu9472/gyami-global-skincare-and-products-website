@@ -19,6 +19,7 @@ import type {
   Product,
   ProductQuery,
   RegisterInput,
+  CustomerOtpProof,
 } from './types';
 
 interface StoredCartLine {
@@ -172,30 +173,30 @@ export function createMockMarketplaceApi(options: MockMarketplaceOptions = {}): 
     },
     async register(input: RegisterInput) {
       await wait();
-      return { verificationRequired: true as const, challengeToken: 'mock-account-challenge', maskedDestination: `******${input.mobile.slice(-4)}`, message: 'Verification code sent securely', expiresInMinutes: 5, resendAfterSeconds: 30, otp: { provider: 'MSG91_WIDGET' as const, widgetId: 'mock-widget', tokenAuth: 'mock-token', identifier: `91${input.mobile}` } };
+      return { verificationRequired: true as const, challengeToken: 'mock-account-challenge', maskedDestination: input.email, message: 'Verification code sent securely', expiresInMinutes: 5, resendAfterSeconds: 30, otp: { provider: 'EMAIL' as const } };
     },
     async logout() {
       await wait();
     },
     async forgotPassword() {
       await wait();
-      return { message: 'If the account exists, a verification code will be sent securely.', challengeToken: 'mock-reset-challenge', maskedDestination: '******3210', resendAfterSeconds: 30, otp: { provider: 'MSG91_WIDGET' as const, widgetId: 'mock-widget', tokenAuth: 'mock-token', identifier: '919876543210' } };
+      return { message: 'If the account exists, a verification code will be sent securely.', challengeToken: 'mock-reset-challenge', maskedDestination: 'your registered email', resendAfterSeconds: 30, otp: { provider: 'EMAIL' as const } };
     },
     async resetPassword() {
       await wait();
     },
     async resendCustomerOtp(challengeToken: string) {
       await wait();
-      return { verificationRequired: true, challengeToken, maskedDestination: '******3210', message: 'A new verification code was sent securely', expiresInMinutes: 5, resendAfterSeconds: 30, otp: { provider: 'MSG91_WIDGET' as const, widgetId: 'mock-widget', tokenAuth: 'mock-token', identifier: '919876543210' } };
+      return { verificationRequired: true, challengeToken, maskedDestination: 'your registered email', message: 'A new verification code was sent securely', expiresInMinutes: 5, resendAfterSeconds: 30, otp: { provider: 'EMAIL' as const } };
     },
-    async verifyCustomerOtp(_challengeToken: string, code: string): Promise<AuthSession> {
+    async verifyCustomerOtp(_challengeToken: string, proof: CustomerOtpProof): Promise<AuthSession> {
       await wait();
-      if (code !== '123456') throw new ApiError('Verification code is invalid or expired', 400, 'INVALID_OTP');
+      if (!('code' in proof) || proof.code !== '123456') throw new ApiError('Verification code is invalid or expired', 400, 'INVALID_OTP');
       return { accessToken: 'mock-customer-access-token', refreshToken: 'mock-refresh-token', customer: { id: 'customer-demo', name: 'Demo Customer', mobile: '9876543210', mobileVerified: true, role: 'CUSTOMER' } };
     },
-    async verifyPasswordResetOtp(_challengeToken: string, code: string) {
+    async verifyPasswordResetOtp(_challengeToken: string, proof: CustomerOtpProof) {
       await wait();
-      if (code !== '123456') throw new ApiError('Verification code is invalid or expired', 400, 'INVALID_OTP');
+      if (!('code' in proof) || proof.code !== '123456') throw new ApiError('Verification code is invalid or expired', 400, 'INVALID_OTP');
       return { message: 'Verification successful', resetToken: 'mock-reset-token' };
     },
     async requestVerificationOtp() {

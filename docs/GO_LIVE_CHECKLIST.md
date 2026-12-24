@@ -71,7 +71,7 @@ deploy (or as Render environment variables of the same name). The API starts
 without them, but the feature using each one fails until it is set. Checkout
 needs Shiprocket for its delivery charge, so **no order can be placed, not even
 cash on delivery, until Shiprocket is connected**. New customers cannot
-register until MSG91 is connected.
+register until Brevo (codes by email) or MSG91 (codes by SMS) is connected.
 
 | Keys | Where to get them | Needed for |
 | --- | --- | --- |
@@ -80,7 +80,8 @@ register until MSG91 is connected.
 | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` | Shiprocket → Settings → API → Configure → create an **API user** (separate from the main login) | Shipping labels, tracking |
 | `SHIPROCKET_WEBHOOK_SECRET` | Shiprocket → Settings → API → Webhooks: URL `https://gyami-global-api.onrender.com/api/v1/shipments/webhook/shiprocket`, security token = this secret (sent as `x-api-key`) | Tracking updates |
 | `INTERAKT_API_KEY` | Interakt → Settings → Developer Setting → Secret Key. Templates listed in `docs/WHATSAPP_TEMPLATES.md` must be approved in Interakt. | WhatsApp order messages |
-| `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN` | MSG91 → OTP → Widget: create a widget; the Widget ID and token are under Client Side Integration; the Auth Key is under the account's Authkey page | Customer mobile OTP login |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo → SMTP & API → API Keys (starts with `xkeysib-`; an SMTP key does not work), and a sender verified under Senders | Admin password reset; customer sign-up and password-reset codes by email |
+| `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN` (optional) | MSG91 → OTP → Widget: create a widget; the Widget ID and token are under Client Side Integration; the Auth Key is under the account's Authkey page | Customer codes by SMS instead of email. Once all three are set, SMS replaces email. |
 
 Shiprocket note: the API sends the store's pickup pincode as Shiprocket's
 `pickup_location`, so name the Shiprocket pickup address exactly the same as

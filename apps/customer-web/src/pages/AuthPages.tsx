@@ -11,7 +11,8 @@ import { otpChallengeStorage } from '../auth/otpChallengeStorage';
 import { OtpInput } from '../components/auth/OtpInput';
 import { FormField } from '../components/ui/FormField';
 import type { CustomerOtpChallenge } from '../api/types';
-import { resendMsg91Otp, startMsg91Otp, verifyMsg91Otp } from '../auth/msg91OtpWidget';
+import { proveCustomerOtp, resendCustomerOtp, startCustomerOtp } from '../auth/customerOtp';
+import type { OtpDelivery } from '../auth/customerOtp';
 
 const loginSchema = z.object({ emailOrMobile: z.string().min(5, 'Enter your email or mobile number.'), password: z.string().min(8, 'Password must be at least 8 characters.') });
 type LoginForm = z.infer<typeof loginSchema>;
@@ -174,7 +175,6 @@ export function RegisterPage() {
 export function ForgotPasswordPage() {
   const navigate = useNavigate();
   const [step, setStep] = useState<'request' | 'otp' | 'password'>('request');
-  const [challengeToken, setChallengeToken] = useState('');
   const [maskedDestination, setMaskedDestination] = useState('');
   const [code, setCode] = useState('');
   const [resetToken, setResetToken] = useState('');
@@ -182,8 +182,7 @@ export function ForgotPasswordPage() {
   const [busy, setBusy] = useState(false);
   const [serverError, setServerError] = useState('');
   const [notice, setNotice] = useState('');
-  const [otpChallenge, setOtpChallenge] = useState<CustomerOtpChallenge | null>(null);
-  const [requestId, setRequestId] = useState<string>();
+  const [delivery, setDelivery] = useState<OtpDelivery | null>(null);
   const form = useForm<ForgotForm>({ resolver: zodResolver(forgotSchema), defaultValues: { emailOrMobile: '' } });
   const resetForm = useForm<ResetForm>({ resolver: zodResolver(resetSchema), defaultValues: { password: '', confirmPassword: '' } });
 
@@ -193,12 +192,12 @@ export function ForgotPasswordPage() {
     return () => window.clearInterval(timer);
   }, [cooldown]);
 
-  const request = form.handleSubmit(async ({ emailOrMobile }) => { try { setBusy(true); setServerError(''); const result = await marketplaceApi.forgotPassword(emailOrMobile); if (!result.otp) throw new Error(result.message); const challenge: CustomerOtpChallenge = { verificationRequired: true, challengeToken: result.challengeToken, maskedDestination: result.maskedDestination, message: result.message, expiresInMinutes: 5, resendAfterSeconds: result.resendAfterSeconds, otp: result.otp }; setChallengeToken(result.challengeToken); setMaskedDestination(result.maskedDestination); setOtpChallenge(challenge); const nextRequestId = await startMsg91Otp(challenge); setRequestId(nextRequestId); setCooldown(result.resendAfterSeconds); setNotice('A verification code was sent by SMS.'); setStep('otp'); } catch (error) { setServerError(getErrorMessage(error)); } finally { setBusy(false); } });
-  const verify = async (event: React.FormEvent) => { event.preventDefault(); if (!/^\d{6}$/.test(code)) { setServerError('Enter the complete 6-digit verification code.'); return; } if (!otpChallenge) return; try { setBusy(true); setServerError(''); const accessToken = await verifyMsg91Otp(otpChallenge, code, requestId); const result = await marketplaceApi.verifyPasswordResetOtp(challengeToken, accessToken); setResetToken(result.resetToken); setStep('password'); } catch (error) { setCode(''); setServerError(getErrorMessage(error)); } finally { setBusy(false); } };
-  const resend = async () => { if (!otpChallenge) return; try { setBusy(true); setServerError(''); setNotice(''); const nextRequestId = await resendMsg91Otp(otpChallenge, requestId); setRequestId(nextRequestId); setCooldown(otpChallenge.resendAfterSeconds); setCode(''); setNotice('A new verification code was sent by SMS.'); } catch (error) { setServerError(getErrorMessage(error)); } finally { setBusy(false); } };
+  const request = form.handleSubmit(async ({ emailOrMobile }) => { try { setBusy(true); setServerError(''); const result = await marketplaceApi.forgotPassword(emailOrMobile); if (!result.otp) throw new Error(result.message); const challenge: CustomerOtpChallenge = { verificationRequired: true, challengeToken: result.challengeToken, maskedDestination: result.maskedDestination, message: result.message, expiresInMinutes: result.expiresInMinutes ?? 5, resendAfterSeconds: result.resendAfterSeconds, otp: result.otp }; setMaskedDestination(result.maskedDestination); setDelivery(await startCustomerOtp(challenge)); setCooldown(result.resendAfterSeconds); setNotice(result.otp.provider === 'EMAIL' ? 'If the account exists, a code is on its way to its email. Check your spam folder too.' : 'A verification code was sent by SMS.'); setStep('otp'); } catch (error) { setServerError(getErrorMessage(error)); } finally { setBusy(false); } });
+  const verify = async (event: React.FormEvent) => { event.preventDefault(); if (!/^\d{6}$/.test(code)) { setServerError('Enter the complete 6-digit verification code.'); return; } if (!delivery) return; try { setBusy(true); setServerError(''); const proof = await proveCustomerOtp(delivery, code); const result = await marketplaceApi.verifyPasswordResetOtp(delivery.challenge.challengeToken, proof); setResetToken(result.resetToken); setStep('password'); } catch (error) { setCode(''); setServerError(getErrorMessage(error)); } finally { setBusy(false); } };
+  const resend = async () => { if (!delivery) return; try { setBusy(true); setServerError(''); setNotice(''); const next = await resendCustomerOtp(delivery); setDelivery(next); setCooldown(next.challenge.resendAfterSeconds); setCode(''); setNotice('A new verification code was sent.'); } catch (error) { setServerError(getErrorMessage(error)); } finally { setBusy(false); } };
   const updatePassword = resetForm.handleSubmit(async ({ password }) => { try { setServerError(''); await marketplaceApi.resetPassword({ token: resetToken, password }); void navigate('/login', { replace: true, state: { notice: 'Password updated. Sign in with your new password.' } }); } catch (error) { setServerError(getErrorMessage(error)); } });
 
-  return <AuthShell title="Reset your password" intro={step === 'request' ? 'Verify your registered mobile before choosing a new password.' : step === 'otp' ? `Enter the code sent to ${maskedDestination}.` : 'Choose a strong new password for your account.'}>
+  return <AuthShell title="Reset your password" intro={step === 'request' ? 'We will send a verification code before you choose a new password.' : step === 'otp' ? `Enter the code sent to ${maskedDestination}.` : 'Choose a strong new password for your account.'}>
     {step === 'request' && <form className="stack-form" onSubmit={(event) => void request(event)} noValidate><FormField label="Email or mobile" autoComplete="username" registration={form.register('emailOrMobile')} error={form.formState.errors.emailOrMobile} />{serverError && <p className="form-error" role="alert">{serverError}</p>}<button className="button button--primary button--full" disabled={busy}>{busy ? 'Sending…' : 'Send verification code'}</button></form>}
     {step === 'otp' && <form className="stack-form" onSubmit={(event) => void verify(event)}><span className="otp-label">6-digit verification code</span><OtpInput value={code} onChange={setCode} disabled={busy} />{notice && <p className="form-success" role="status">{notice}</p>}{serverError && <p className="form-error" role="alert">{serverError}</p>}<button className="button button--primary button--full" disabled={busy || code.length !== 6}>{busy ? 'Verifying…' : 'Verify code'}</button><div className="otp-resend"><span>Didn’t receive it?</span><button className="link-button" type="button" disabled={busy || cooldown > 0} onClick={() => void resend()}>{cooldown > 0 ? `Resend in ${cooldown}s` : 'Resend code'}</button></div></form>}
     {step === 'password' && <form className="stack-form" onSubmit={(event) => void updatePassword(event)} noValidate><FormField label="New password" type="password" autoComplete="new-password" hint="At least 10 characters, with an uppercase letter and number." registration={resetForm.register('password')} error={resetForm.formState.errors.password} /><FormField label="Confirm new password" type="password" autoComplete="new-password" registration={resetForm.register('confirmPassword')} error={resetForm.formState.errors.confirmPassword} />{serverError && <p className="form-error" role="alert">{serverError}</p>}<button className="button button--primary button--full" disabled={resetForm.formState.isSubmitting}>{resetForm.formState.isSubmitting ? 'Updating…' : 'Update password'}</button></form>}

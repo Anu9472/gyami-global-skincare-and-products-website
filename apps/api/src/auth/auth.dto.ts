@@ -103,6 +103,15 @@ export class CustomerOtpChallengeDto {
   @IsString() @IsNotEmpty() challengeToken!: string;
 }
 
+/** Carries the emailed code, or the MSG91 widget token for SMS codes. */
 export class VerifyCustomerOtpDto extends CustomerOtpChallengeDto {
-  @IsString() @IsNotEmpty() accessToken!: string;
+  @ValidateIf((dto: VerifyCustomerOtpDto) => dto.code === undefined)
+  @IsString()
+  @IsNotEmpty()
+  accessToken?: string;
+
+  @ValidateIf((dto: VerifyCustomerOtpDto) => dto.accessToken === undefined)
+  @IsString()
+  @Matches(/^\d{6}$/, { message: "OTP must contain exactly 6 digits" })
+  code?: string;
 }
