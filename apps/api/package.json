@@ -16,19 +16,22 @@
     "prisma:migrate": "prisma migrate deploy",
     "prisma:seed": "tsx prisma/seed.ts",
     "prisma:bootstrap-production": "tsx prisma/bootstrap-production-admin.ts",
+    "prisma:bootstrap-store-vendor": "tsx prisma/bootstrap-store-vendor.ts",
+    "prisma:bootstrap-customer": "tsx prisma/bootstrap-customer.ts",
+    "prisma:bootstrap-catalogue": "tsx prisma/bootstrap-catalogue.ts",
     "prisma:seed-home-hero": "tsx prisma/seed-home-hero.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1147.0",
     "@nestjs-redis/client": "^2.0.1",
     "@nestjs-redis/throttler-storage": "^2.0.1",
-    "@nestjs/common": "12.0.3",
+    "@nestjs/common": "12.7.2",
     "@nestjs/config": "^4.0.2",
-    "@nestjs/core": "12.0.3",
+    "@nestjs/core": "12.7.2",
     "@nestjs/jwt": "^11.0.0",
     "@nestjs/passport": "^11.0.5",
-    "@nestjs/platform-express": "12.0.3",
-    "@nestjs/swagger": "12.0.1",
+    "@nestjs/platform-express": "12.7.2",
+    "@nestjs/swagger": "12.2.0",
     "@nestjs/throttler": "^6.7.0",
     "@prisma/client": "6.12.0",
     "bcryptjs": "^3.0.2",
@@ -47,7 +50,7 @@
   "devDependencies": {
     "@eslint/js": "^9.35.0",
     "@nestjs/cli": "^11.0.10",
-    "@nestjs/testing": "12.0.3",
+    "@nestjs/testing": "12.7.2",
     "@types/compression": "^1.8.1",
     "@types/express": "^5.0.3",
     "@types/multer": "^2.0.0",
@@ -59,6 +62,6 @@
     "tsx": "^4.20.5",
     "typescript": "~5.9.2",
     "typescript-eslint": "^8.43.0",
-    "vitest": "5.0.1"
+    "vitest": "5.1.2"
   }
 }

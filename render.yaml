@@ -6,7 +6,7 @@ services:
     region: singapore
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run prisma:generate --workspace @gyami-global/api && npm run build --workspace @gyami-global/api
-    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
+    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:bootstrap-store-vendor --workspace @gyami-global/api && npm run prisma:bootstrap-customer --workspace @gyami-global/api && npm run prisma:bootstrap-catalogue --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
     healthCheckPath: /api/v1/health/ready
     envVars:
       - key: NODE_ENV
@@ -21,19 +21,38 @@ services:
         generateValue: true
       - key: BANK_DATA_ENCRYPTION_KEY
         generateValue: true
+      # The live websites. Add a custom domain here (HTTPS, no trailing slash).
       - key: CORS_ORIGINS
-        sync: false
+        value: https://gyami-global-skincare-and-products.vercel.app,https://admin-panel-eight-pi-37.vercel.app
       - key: THROTTLE_REDIS_URL
-        sync: false
+        fromService:
+          type: keyvalue
+          name: gyami-global-throttle
+          property: connectionString
       - key: METRICS_AUTH_TOKEN
-        sync: false
+        generateValue: true
       - key: TRUST_PROXY_HOPS
         value: "1"
       - key: CUSTOMER_WEB_URL
-        sync: false
+        value: https://gyami-global-skincare-and-products.vercel.app
       - key: ADMIN_EMAIL
         sync: false
       - key: ADMIN_PASSWORD
+        sync: false
+      # The owner's own customer login (created once, never reset).
+      - key: CUSTOMER_EMAIL
+        sync: false
+      - key: CUSTOMER_PASSWORD
+        sync: false
+      # Fill an empty shop with the six launch products, at zero stock.
+      - key: STORE_STARTER_CATALOGUE
+        value: "true"
+      # GYAMI's own store vendor (created at startup if missing). Optional, set in
+      # the Render dashboard when known: STORE_BUSINESS_EMAIL,
+      # STORE_BUSINESS_MOBILE, STORE_GSTIN.
+      - key: STORE_BUSINESS_NAME
+        value: GYAMI Global
+      - key: STORE_PICKUP_PINCODE
         sync: false
       - key: PRIVATE_UPLOAD_DIR
         value: /opt/render/project/src/apps/api/private-uploads
@@ -41,16 +60,15 @@ services:
         value: s3
       - key: DOCUMENT_STORAGE_S3_BUCKET
         sync: false
+      # "auto" is Cloudflare R2. For AWS S3 use the bucket's region.
       - key: DOCUMENT_STORAGE_S3_REGION
-        sync: false
+        value: auto
       - key: DOCUMENT_STORAGE_S3_ENDPOINT
         sync: false
       - key: DOCUMENT_STORAGE_S3_FORCE_PATH_STYLE
         value: "false"
       - key: DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION
         value: AES256
-      - key: DOCUMENT_STORAGE_S3_KMS_KEY_ID
-        sync: false
       - key: DOCUMENT_STORAGE_S3_ACCESS_KEY_ID
         sync: false
       - key: DOCUMENT_STORAGE_S3_SECRET_ACCESS_KEY
@@ -65,6 +83,14 @@ services:
         value: "7"
       - key: CHECKOUT_QUOTE_TTL_MINUTES
         value: "10"
+
+  # Redis-compatible store for API rate limiting (required in production).
+  - type: keyvalue
+    name: gyami-global-throttle
+    plan: free
+    region: singapore
+    ipAllowList: []
+    maxmemoryPolicy: allkeys-lru
 
 databases:
   - name: gyami-global-postgres

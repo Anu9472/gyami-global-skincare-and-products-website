@@ -88,20 +88,20 @@ async function main() {
   }
 
   const [customerToken, vendorToken, adminToken] = await Promise.all([
-    signIn("customer@gyami_global.test"),
+    signIn("customer@gyami.test"),
     signIn("vendor@gyami_global.test"),
     signIn("admin@gyami_global.test"),
   ]);
   const [addresses, products, categories] = await Promise.all([
     request("customers/me/addresses", { token: customerToken }),
-    request("products?search=Organic%20Mango%20Pickle&limit=100"),
+    request("products?search=Vitamin%20C%20Facewash&limit=100"),
     request("categories"),
   ]);
   const address = addresses[0];
   // Never rely on newest-first catalogue ordering: earlier manual or failed
   // smoke data can legitimately exist in a local development database.
   const product = products.find(
-    (candidate) => candidate.slug === "organic-mango-pickle-demo",
+    (candidate) => candidate.slug === "vitamin-c-facewash",
   );
   const category = categories[0];
   if (!address?.id || !product?.id || !category?.id) {
