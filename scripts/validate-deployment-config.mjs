@@ -11,11 +11,6 @@ const applications = [
     requiresMsg91Otp: true,
   },
   {
-    name: "vendor panel",
-    file: "apps/vendor-panel/vercel.json",
-    assetPath: "/vendor/assets/:path*",
-  },
-  {
     name: "admin panel",
     file: "apps/admin-panel/vercel.json",
     assetPath: "/admin/assets/:path*",
@@ -88,8 +83,8 @@ assert.match(
 );
 assert.match(
   renderBlueprint,
-  /key: METRICS_AUTH_TOKEN\s+sync: false/,
-  "Render must require an operator-supplied metrics scraper token",
+  /key: METRICS_AUTH_TOKEN\s+generateValue: true/,
+  "Render must generate a private metrics scraper token",
 );
 assert.match(
   renderBlueprint,
