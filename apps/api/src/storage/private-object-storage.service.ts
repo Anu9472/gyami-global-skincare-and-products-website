@@ -14,6 +14,7 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
+import { FieldEncryptionService } from "../common/field-encryption.service";
 import { PrismaService } from "../database/prisma.service";
 
 type StorageProvider = "local" | "s3" | "database";
@@ -35,6 +36,7 @@ export class PrivateObjectStorageService {
   constructor(
     private readonly config: ConfigService,
     private readonly prisma: PrismaService,
+    private readonly encryption: FieldEncryptionService,
   ) {
     this.provider = this.config.getOrThrow<StorageProvider>(
       "DOCUMENT_STORAGE_PROVIDER",
@@ -84,7 +86,7 @@ export class PrivateObjectStorageService {
       return;
     }
     if (this.provider === "database") {
-      const data = Uint8Array.from(bytes);
+      const data = this.encryption.encryptBytes(bytes);
       await this.prisma.privateObject.upsert({
         where: { key },
         create: { key, contentType, data },
@@ -114,7 +116,7 @@ export class PrivateObjectStorageService {
       });
       if (!stored)
         throw new InternalServerErrorException("Stored document is unavailable");
-      return Buffer.from(stored.data);
+      return this.encryption.decryptBytes(stored.data);
     }
     const object = await this.s3?.send(
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),

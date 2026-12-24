@@ -1009,7 +1009,7 @@ model ProviderEvent {
 }
 
 /// Private uploads (complaint, return, review and KYC files) when
-/// DOCUMENT_STORAGE_PROVIDER=database.
+/// DOCUMENT_STORAGE_PROVIDER=database. data is AES-256-GCM encrypted by the API.
 model PrivateObject {
   key         String   @id
   contentType String

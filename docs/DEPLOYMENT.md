@@ -31,7 +31,8 @@ During initial Blueprint creation, provide:
 - `CUSTOMER_EMAIL` and `CUSTOMER_PASSWORD`: optional pre-verified storefront
   login for the owner; must be a different email from the administrator
 - `DOCUMENT_STORAGE_PROVIDER`: `database` (set in `render.yaml`) keeps private
-  files in PostgreSQL and needs no other setting. They share the database's
+  files in PostgreSQL, encrypted with `BANK_DATA_ENCRYPTION_KEY` (losing that key
+  makes them unreadable), and needs no other setting. They share the database's
   size limit and backups, so move to `s3` when uploads grow; files already
   stored are not copied across. The `DOCUMENT_STORAGE_S3_*` settings below
   apply only to `s3`.

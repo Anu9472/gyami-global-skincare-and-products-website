@@ -88,7 +88,8 @@ assert.match(
 );
 assert.match(
   renderBlueprint,
-  /key: DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION\s+value: AES256/,
+  // The API encrypts files itself for "database"; a bucket must be asked to.
+  /key: DOCUMENT_STORAGE_PROVIDER\s+value: database|key: DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION\s+value: AES256/,
   "Render must require encrypted private object uploads",
 );
 assert.doesNotMatch(
