@@ -6,7 +6,8 @@ import { getErrorMessage } from '../api/errors';
 import { useAuth } from '../auth/AuthProvider';
 import { otpChallengeStorage } from '../auth/otpChallengeStorage';
 import { OtpInput } from '../components/auth/OtpInput';
-import { resendMsg91Otp, startMsg91Otp, verifyMsg91Otp } from '../auth/msg91OtpWidget';
+import { proveCustomerOtp, resendCustomerOtp, startCustomerOtp } from '../auth/customerOtp';
+import type { OtpDelivery } from '../auth/customerOtp';
 
 export function VerifyMobilePage() {
   const { completeOtp, isAuthenticated } = useAuth();
@@ -17,19 +18,20 @@ export function VerifyMobilePage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [requestId, setRequestId] = useState<string>();
+  const [delivery, setDelivery] = useState<OtpDelivery | null>(() => challenge && { challenge });
+  const byEmail = challenge?.otp.provider === 'EMAIL';
 
   useEffect(() => {
     if (!challenge) return;
     let active = true;
     setLoading(true);
     setError('');
-    void startMsg91Otp(challenge)
-      .then((nextRequestId) => {
+    void startCustomerOtp(challenge)
+      .then((next) => {
         if (!active) return;
-        setRequestId(nextRequestId);
+        setDelivery(next);
         setCooldown(challenge.resendAfterSeconds);
-        setNotice('A verification code was sent by SMS.');
+        setNotice(challenge.otp.provider === 'EMAIL' ? 'A verification code was sent by email. Check your spam folder too.' : 'A verification code was sent by SMS.');
       })
       .catch((caught: unknown) => active && setError(getErrorMessage(caught)))
       .finally(() => active && setLoading(false));
@@ -43,7 +45,7 @@ export function VerifyMobilePage() {
   }, [cooldown]);
 
   if (isAuthenticated) return <Navigate to="/account" replace />;
-  if (!challenge) return <Navigate to="/register" replace state={{ notice: 'Create an account to request a verification code.' }} />;
+  if (!challenge || !delivery) return <Navigate to="/register" replace state={{ notice: 'Create an account to request a verification code.' }} />;
 
   const verify = async (event: React.FormEvent) => {
     event.preventDefault();
@@ -55,8 +57,8 @@ export function VerifyMobilePage() {
       setLoading(true);
       setError('');
       setNotice('');
-      const accessToken = await verifyMsg91Otp(challenge, code, requestId);
-      const session = await marketplaceApi.verifyCustomerOtp(challenge.challengeToken, accessToken);
+      const proof = await proveCustomerOtp(delivery, code);
+      const session = await marketplaceApi.verifyCustomerOtp(delivery.challenge.challengeToken, proof);
       otpChallengeStorage.clear();
       await completeOtp(session);
       void navigate('/', { replace: true, state: { notice: 'Your account has been verified.' } });
@@ -73,8 +75,9 @@ export function VerifyMobilePage() {
       setLoading(true);
       setError('');
       setNotice('');
-      const nextRequestId = await resendMsg91Otp(challenge, requestId);
-      setRequestId(nextRequestId);
+      const next = await resendCustomerOtp(delivery);
+      otpChallengeStorage.set(next.challenge);
+      setDelivery(next);
       setCode('');
       setCooldown(challenge.resendAfterSeconds);
       setNotice('A new verification code was sent.');
@@ -88,7 +91,7 @@ export function VerifyMobilePage() {
   return <div className="page shell verification-page"><section className="auth-form-card otp-card">
     <ShieldCheck aria-hidden="true" />
     <span className="eyebrow">Account verification</span>
-    <h1>Verify your mobile number</h1>
+    <h1>{byEmail ? 'Verify your email' : 'Verify your mobile number'}</h1>
     <p>Enter the code sent to <strong>{challenge.maskedDestination}</strong>. The code expires in {challenge.expiresInMinutes} minutes.</p>
     <form className="stack-form" onSubmit={(event) => void verify(event)}>
       <span className="otp-label">6-digit verification code</span>

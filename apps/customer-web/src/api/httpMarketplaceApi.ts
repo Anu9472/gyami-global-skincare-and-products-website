@@ -17,6 +17,7 @@ import type {
   CustomerProfileInput,
   CustomerAuthResult,
   CustomerOtpChallenge,
+  CustomerOtpProof,
   HomeHeroSlide,
   LoginInput,
   MarketplaceApi,
@@ -136,12 +137,12 @@ export class HttpMarketplaceApi implements MarketplaceApi {
     return this.client.post("/auth/customer/otp/resend", { challengeToken });
   }
 
-  verifyCustomerOtp(challengeToken: string, accessToken: string): Promise<AuthSession> {
-    return this.client.post("/auth/customer/otp/verify", { challengeToken, accessToken });
+  verifyCustomerOtp(challengeToken: string, proof: CustomerOtpProof): Promise<AuthSession> {
+    return this.client.post("/auth/customer/otp/verify", { challengeToken, ...proof });
   }
 
-  verifyPasswordResetOtp(challengeToken: string, accessToken: string): Promise<PasswordResetOtpResult> {
-    return this.client.post("/auth/customer/password-reset/verify-otp", { challengeToken, accessToken });
+  verifyPasswordResetOtp(challengeToken: string, proof: CustomerOtpProof): Promise<PasswordResetOtpResult> {
+    return this.client.post("/auth/customer/password-reset/verify-otp", { challengeToken, ...proof });
   }
 
   requestVerificationOtp(): Promise<VerificationOtpResult> {

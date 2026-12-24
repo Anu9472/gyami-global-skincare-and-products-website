@@ -58,7 +58,11 @@ During initial Blueprint creation, provide:
 - `MSG91_WIDGET_TOKEN`: the widget-scoped client token selected in MSG91
 - `MSG91_AUTH_KEY`: server-only key used by `/api/v5/widget/verifyAccessToken`
 
-Customer authentication uses MSG91's default OTP Widget SMS configuration. The
+Customer codes go by email through Brevo (`BREVO_API_KEY`,
+`BREVO_SENDER_EMAIL`) until all three MSG91 values are set; SMS then takes over.
+An emailed code verifies the customer's email, never their mobile number.
+
+For SMS, customer authentication uses MSG91's default OTP Widget configuration. The
 Widget ID and client token initialize the browser challenge; the server-only
 auth key verifies the returned access token and binds it to the expected mobile
 number. A custom sender ID, DLT entity ID, or custom OTP template is not
