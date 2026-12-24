@@ -17,6 +17,12 @@ import { dirname, resolve, sep } from "node:path";
 
 type StorageProvider = "local" | "s3";
 
+function isCloudflareR2(endpoint?: string): boolean {
+  return Boolean(
+    endpoint && new URL(endpoint).hostname.endsWith(".r2.cloudflarestorage.com"),
+  );
+}
+
 @Injectable()
 export class PrivateObjectStorageService {
   private readonly provider: StorageProvider;
@@ -39,15 +45,23 @@ export class PrivateObjectStorageService {
       this.bucket = this.config.getOrThrow<string>(
         "DOCUMENT_STORAGE_S3_BUCKET",
       );
-      this.serverSideEncryption = this.config.getOrThrow<ServerSideEncryption>(
-        "DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION",
-      );
-      this.kmsKeyId = this.config.get<string>(
-        "DOCUMENT_STORAGE_S3_KMS_KEY_ID",
-      );
+      // Hosting dashboards store an optional value left blank as "".
+      const endpoint =
+        this.config.get<string>("DOCUMENT_STORAGE_S3_ENDPOINT")?.trim() ||
+        undefined;
+      // Cloudflare R2 encrypts every object at rest itself and does not
+      // implement the x-amz-server-side-encryption header.
+      this.serverSideEncryption = isCloudflareR2(endpoint)
+        ? undefined
+        : this.config.getOrThrow<ServerSideEncryption>(
+            "DOCUMENT_STORAGE_S3_SERVER_SIDE_ENCRYPTION",
+          );
+      this.kmsKeyId =
+        this.config.get<string>("DOCUMENT_STORAGE_S3_KMS_KEY_ID")?.trim() ||
+        undefined;
       this.s3 = new S3Client({
         region: this.config.getOrThrow<string>("DOCUMENT_STORAGE_S3_REGION"),
-        endpoint: this.config.get<string>("DOCUMENT_STORAGE_S3_ENDPOINT"),
+        endpoint,
         forcePathStyle:
           this.config.get<string>("DOCUMENT_STORAGE_S3_FORCE_PATH_STYLE") ===
           "true",
