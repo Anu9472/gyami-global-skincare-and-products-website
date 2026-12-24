@@ -14,8 +14,9 @@ import {
 import { ConfigService } from "@nestjs/config";
 import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, resolve, sep } from "node:path";
+import { PrismaService } from "../database/prisma.service";
 
-type StorageProvider = "local" | "s3";
+type StorageProvider = "local" | "s3" | "database";
 
 function isCloudflareR2(endpoint?: string): boolean {
   return Boolean(
@@ -31,7 +32,10 @@ export class PrivateObjectStorageService {
   private readonly serverSideEncryption?: ServerSideEncryption;
   private readonly kmsKeyId?: string;
 
-  constructor(private readonly config: ConfigService) {
+  constructor(
+    private readonly config: ConfigService,
+    private readonly prisma: PrismaService,
+  ) {
     this.provider = this.config.getOrThrow<StorageProvider>(
       "DOCUMENT_STORAGE_PROVIDER",
     );
@@ -79,6 +83,15 @@ export class PrivateObjectStorageService {
       await writeFile(absolute, bytes, { flag: "wx" });
       return;
     }
+    if (this.provider === "database") {
+      const data = Uint8Array.from(bytes);
+      await this.prisma.privateObject.upsert({
+        where: { key },
+        create: { key, contentType, data },
+        update: { contentType, data },
+      });
+      return;
+    }
     await this.s3?.send(
       new PutObjectCommand({
         Bucket: this.bucket,
@@ -94,6 +107,15 @@ export class PrivateObjectStorageService {
   async get(key: string): Promise<Buffer> {
     this.assertSafeKey(key);
     if (this.provider === "local") return readFile(this.resolveLocalPath(key));
+    if (this.provider === "database") {
+      const stored = await this.prisma.privateObject.findUnique({
+        where: { key },
+        select: { data: true },
+      });
+      if (!stored)
+        throw new InternalServerErrorException("Stored document is unavailable");
+      return Buffer.from(stored.data);
+    }
     const object = await this.s3?.send(
       new GetObjectCommand({ Bucket: this.bucket, Key: key }),
     );
@@ -109,6 +131,10 @@ export class PrivateObjectStorageService {
       await rm(this.resolveLocalPath(key), { force: true });
       return;
     }
+    if (this.provider === "database") {
+      await this.prisma.privateObject.deleteMany({ where: { key } });
+      return;
+    }
     await this.s3?.send(
       new DeleteObjectCommand({ Bucket: this.bucket, Key: key }),
     );
@@ -117,6 +143,10 @@ export class PrivateObjectStorageService {
   async readiness(): Promise<void> {
     if (this.provider === "local") {
       await mkdir(this.resolveLocalPath("health"), { recursive: true });
+      return;
+    }
+    if (this.provider === "database") {
+      await this.prisma.privateObject.findFirst({ select: { key: true } });
       return;
     }
     if (!this.s3 || !this.bucket) {
