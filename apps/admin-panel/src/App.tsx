@@ -595,7 +595,7 @@ interface Order {
     orderTotal: string;
     vendor: { businessName: string };
     items: unknown[];
-    shipment?: { status: string; awb?: string };
+    shipment?: { status: string; provider?: string; awb?: string };
   }>;
 }
 function Orders() {
@@ -646,7 +646,7 @@ function Orders() {
                       "No shipment"
                     )}
                   </span>
-                  <FulfilmentActions id={v.id} status={v.status} />
+                  <FulfilmentActions id={v.id} status={v.status} shipment={v.shipment} />
                 </div>
               ))}
             </article>

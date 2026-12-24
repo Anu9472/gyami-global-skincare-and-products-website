@@ -233,6 +233,7 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   }
 
   // Changes are applied to the in-memory TEST data only.
+  if (parts[0] === "shipments" && parts[2] === "vendor-orders") return bookCourier(parts[3] ?? "");
   if (parts[1] === "vendor-orders" && parts[3] === "status") return fulfil(parts[2] ?? "", input);
   if (route === "/admin/products" && method === "POST") return saveProduct(undefined, input);
   if (parts[1] === "products" && parts[2] && method === "PATCH") return saveProduct(find(products, parts[2]), input);
@@ -289,6 +290,17 @@ function saveProduct(existing: Row | undefined, input: Row): Row {
 }
 
 /** Demo stand-in for PATCH /admin/vendor-orders/:id/status. */
+function bookCourier(id: string): Row {
+  const vendorOrder = orders.flatMap((row) => row.vendorOrders as Row[]).find((row) => row.id === id);
+  if (!vendorOrder) throw new Error("Order not found");
+  const shipment = { id: `demo-ship-${id}`, provider: "SHIPROCKET", awb: `TESTAWB-${id}`, status: "READY_TO_SHIP", createdAt: new Date().toISOString() };
+  if (!vendorOrder.shipment) {
+    vendorOrder.shipment = shipment;
+    shipments.unshift(shipment);
+  }
+  return { ...(vendorOrder.shipment as Row), pickupRequested: true };
+}
+
 function fulfil(id: string, input: Row): Row {
   const order = orders.find((row) => (row.vendorOrders as Row[]).some((vendorOrder) => vendorOrder.id === id));
   const vendorOrder = (order?.vendorOrders as Row[] | undefined)?.find((row) => row.id === id);
@@ -297,6 +309,8 @@ function fulfil(id: string, input: Row): Row {
   if (status === "SHIPPED") {
     if (typeof input.awb !== "string" || !input.awb.trim()) throw new Error("Enter the courier tracking number to mark the order shipped");
     vendorOrder.shipment = { id: `demo-ship-${id}`, provider: input.courier ?? "MANUAL", awb: input.awb, trackingUrl: input.trackingUrl, status: "IN_TRANSIT", createdAt: new Date().toISOString() };
+    const booked = shipments.findIndex((row) => row.id === `demo-ship-${id}`);
+    if (booked >= 0) shipments.splice(booked, 1);
     shipments.unshift(vendorOrder.shipment as Row);
   } else if (status === "DELIVERED" && vendorOrder.shipment) (vendorOrder.shipment as Row).status = "DELIVERED";
   vendorOrder.status = status;

@@ -1,4 +1,4 @@
-import { ServiceUnavailableException } from "@nestjs/common";
+import { BadRequestException, ServiceUnavailableException } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHash } from "node:crypto";
 import { IntegrationSettingsService } from "../integration-settings/integration-settings.service";
@@ -23,6 +23,7 @@ export interface ShipmentCreateInput {
   originPincode: string;
   destination: {
     name: string;
+    email?: string;
     mobile: string;
     line1: string;
     line2?: string;
@@ -31,6 +32,8 @@ export interface ShipmentCreateInput {
     pincode: string;
   };
   weightGrams: number;
+  /** Outer size of the packed parcel. */
+  dimensionsCm?: { length: number; breadth: number; height: number };
   amountMinor: number;
   cod: boolean;
   items: Array<{
@@ -47,13 +50,24 @@ export interface ShipmentCreateResult {
   trackingUrl?: string;
   development: boolean;
 }
+export interface CourierBooking {
+  awb: string;
+  courier?: string;
+  trackingUrl?: string;
+}
 export interface ShippingProvider {
   quote(input: ShippingRateInput): Promise<ShippingRate>;
   createShipment(input: ShipmentCreateInput): Promise<ShipmentCreateResult>;
   createReturnShipment(
     input: ShipmentCreateInput,
   ): Promise<ShipmentCreateResult>;
+  /** Assigns a courier and tracking number. Shiprocket charges its wallet. */
+  bookCourier(providerShipmentId: string): Promise<CourierBooking>;
+  requestPickup(providerShipmentId: string): Promise<void>;
 }
+
+const SHIPROCKET_API = "https://apiv2.shiprocket.in/v1/external";
+const DEFAULT_PARCEL_CM = { length: 10, breadth: 10, height: 5 };
 
 export class DevelopmentShippingProvider implements ShippingProvider {
   constructor(private readonly config: ConfigService) {}
@@ -92,6 +106,15 @@ export class DevelopmentShippingProvider implements ShippingProvider {
       providerShipmentId: `DEV-RETURN-${input.idempotencyKey}`,
       development: true,
     });
+  }
+  bookCourier(providerShipmentId: string): Promise<CourierBooking> {
+    return Promise.resolve({
+      awb: `AWB-${providerShipmentId}`,
+      courier: "Development courier",
+    });
+  }
+  requestPickup(): Promise<void> {
+    return Promise.resolve();
   }
 }
 
@@ -264,18 +287,25 @@ export class ShiprocketShippingProvider implements ShippingProvider {
     const endpoint = isReturn
       ? "https://apiv2.shiprocket.in/v1/external/orders/create/return"
       : "https://apiv2.shiprocket.in/v1/external/orders/create/adhoc";
+    const [firstName = "", ...otherNames] = input.destination.name
+      .trim()
+      .split(/\s+/);
+    const parcel = input.dimensionsCm ?? DEFAULT_PARCEL_CM;
     const payload = {
       order_id: input.vendorOrderNumber,
-      order_date: new Date().toISOString().slice(0, 10),
-      pickup_location: input.originPincode,
-      billing_customer_name: input.destination.name,
+      order_date: indianDateTime(new Date()),
+      pickup_location: await this.pickupLocation(input.originPincode),
+      billing_customer_name: firstName,
+      billing_last_name: otherNames.join(" "),
       billing_address: input.destination.line1,
       billing_address_2: input.destination.line2 ?? "",
       billing_city: input.destination.city,
       billing_pincode: input.destination.pincode,
       billing_state: input.destination.state,
       billing_country: "India",
-      billing_phone: input.destination.mobile,
+      billing_email: input.destination.email ?? "",
+      // Shiprocket accepts exactly ten digits, without the country code.
+      billing_phone: input.destination.mobile.replace(/\D/g, "").slice(-10),
       shipping_is_billing: true,
       order_items: input.items.map((item) => ({
         name: item.name,
@@ -284,7 +314,12 @@ export class ShiprocketShippingProvider implements ShippingProvider {
         selling_price: item.unitPriceMinor / 100,
       })),
       payment_method: input.cod ? "COD" : "Prepaid",
+      // Everything the customer owes, delivery included: the courier collects
+      // this amount on cash-on-delivery orders.
       sub_total: input.amountMinor / 100,
+      length: parcel.length,
+      breadth: parcel.breadth,
+      height: parcel.height,
       weight: input.weightGrams / 1000,
     };
     const { response, body } = await this.authorizedRequest(endpoint, {
@@ -300,11 +335,10 @@ export class ShiprocketShippingProvider implements ShippingProvider {
       !response.ok ||
       !body ||
       typeof body !== "object" ||
-      !("shipment_id" in body)
+      !("shipment_id" in body) ||
+      !body.shipment_id
     )
-      throw new ServiceUnavailableException(
-        "Shiprocket shipment creation failed",
-      );
+      throw shiprocketError(body, "Shiprocket shipment creation failed");
     const result = body as Record<string, unknown>;
     const awb =
       typeof result.awb_code === "string" || typeof result.awb_code === "number"
@@ -317,4 +351,111 @@ export class ShiprocketShippingProvider implements ShippingProvider {
       development: false,
     };
   }
+  async bookCourier(providerShipmentId: string): Promise<CourierBooking> {
+    const { response, body } = await this.authorizedRequest(
+      `${SHIPROCKET_API}/courier/assign/awb`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          shipment_id: Number(providerShipmentId),
+          is_return: 0,
+        }),
+        signal: AbortSignal.timeout(25_000),
+      },
+      "Shiprocket could not book a courier",
+    );
+    // A refusal such as a low wallet balance is also sent with HTTP 200.
+    const data = record(record(record(body).response).data);
+    const awb = text(data.awb_code);
+    if (!response.ok || !awb) {
+      throw shiprocketError(body, "Shiprocket could not book a courier");
+    }
+    return {
+      awb,
+      courier: text(data.courier_name),
+      trackingUrl: `https://shiprocket.co/tracking/${encodeURIComponent(awb)}`,
+    };
+  }
+
+  async requestPickup(providerShipmentId: string): Promise<void> {
+    const { response, body } = await this.authorizedRequest(
+      `${SHIPROCKET_API}/courier/generate/pickup`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ shipment_id: [Number(providerShipmentId)] }),
+        signal: AbortSignal.timeout(25_000),
+      },
+      "Shiprocket could not schedule the pickup",
+    );
+    if (response.ok) return;
+    if (/already in pickup queue/i.test(text(record(body).message) ?? "")) return;
+    throw shiprocketError(body, "Shiprocket could not schedule the pickup");
+  }
+
+  /** Shiprocket identifies a pickup address by its nickname, not its pincode. */
+  private async pickupLocation(pincode: string): Promise<string> {
+    const { response, body } = await this.authorizedRequest(
+      `${SHIPROCKET_API}/settings/company/pickup?isActive=1`,
+      { signal: AbortSignal.timeout(10_000) },
+      "Shiprocket pickup addresses could not be read",
+    );
+    const addresses = record(record(body).data).shipping_address;
+    if (!response.ok || !Array.isArray(addresses)) {
+      throw shiprocketError(
+        body,
+        "Shiprocket pickup addresses could not be read",
+      );
+    }
+    const matches = addresses
+      .map(record)
+      .filter((address) => text(address.pin_code) === pincode);
+    const chosen =
+      matches.find((address) => Number(address.is_primary_location) === 1) ??
+      matches[0];
+    const nickname = text(chosen?.pickup_location);
+    if (!nickname) {
+      throw new BadRequestException(
+        `Shiprocket has no active pickup address with pincode ${pincode || "(not set)"}`,
+      );
+    }
+    return nickname;
+  }
+}
+
+function record(value: unknown): Record<string, unknown> {
+  return value && typeof value === "object"
+    ? (value as Record<string, unknown>)
+    : {};
+}
+
+function text(value: unknown): string | undefined {
+  if (typeof value === "number") return String(value);
+  return typeof value === "string" && value.trim() ? value.trim() : undefined;
+}
+
+/** Shiprocket's own explanation tells the admin what to correct. */
+function shiprocketError(body: unknown, fallback: string): BadRequestException {
+  const root = record(body);
+  const details = Object.values(record(root.errors))
+    .flat()
+    .map(text)
+    .filter((detail) => detail !== undefined);
+  const reason =
+    details.join(" ") ||
+    text(root.message) ||
+    text(record(root.response).data) ||
+    text(record(record(root.response).data).awb_assign_error);
+  return new BadRequestException(
+    reason ? `${fallback}: ${reason.slice(0, 300)}` : fallback,
+  );
+}
+
+/** `yyyy-mm-dd hh:mm` in Indian time, the format Shiprocket expects. */
+function indianDateTime(date: Date): string {
+  return new Date(date.getTime() + 330 * 60_000)
+    .toISOString()
+    .slice(0, 16)
+    .replace("T", " ");
 }

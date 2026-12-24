@@ -78,14 +78,20 @@ register until Brevo (codes by email) or MSG91 (codes by SMS) is connected.
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay Dashboard → Account & Settings → API Keys (use Test mode keys first, then Live after KYC) | Online payment |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks → add `https://gyami-global-api.onrender.com/api/v1/payments/webhook`, choose a secret, tick payment and refund events | Payment confirmation |
 | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` | Shiprocket → Settings → API → Configure → create an **API user** (separate from the main login) | Shipping labels, tracking |
-| `SHIPROCKET_WEBHOOK_SECRET` | Shiprocket → Settings → API → Webhooks: URL `https://gyami-global-api.onrender.com/api/v1/shipments/webhook/shiprocket`, security token = this secret (sent as `x-api-key`) | Tracking updates |
+| `SHIPROCKET_WEBHOOK_SECRET` | Shiprocket → Settings → API → Webhooks: URL `https://gyami-global-api.onrender.com/api/v1/shipments/webhook/courier` (Shiprocket refuses addresses that contain its own name), security token = this secret (sent as `x-api-key`) | Tracking updates |
 | `INTERAKT_API_KEY` | Interakt → Settings → Developer Setting → Secret Key. Templates listed in `docs/WHATSAPP_TEMPLATES.md` must be approved in Interakt. | WhatsApp order messages |
 | `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo → SMTP & API → API Keys (starts with `xkeysib-`; an SMTP key does not work), and a sender verified under Senders | Admin password reset; customer sign-up and password-reset codes by email |
 | `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN` (optional) | MSG91 → OTP → Widget: create a widget; the Widget ID and token are under Client Side Integration; the Auth Key is under the account's Authkey page | Customer codes by SMS instead of email. Once all three are set, SMS replaces email. |
 
-Shiprocket note: the API sends the store's pickup pincode as Shiprocket's
-`pickup_location`, so name the Shiprocket pickup address exactly the same as
-`STORE_PICKUP_PINCODE` (e.g. `110001`).
+Shiprocket note: the pincode of the active pickup address in Shiprocket must be
+the same as `STORE_PICKUP_PINCODE`. The address can have any name. Keep money in
+the Shiprocket wallet: booking a courier is refused without it.
+
+To ship an order: Admin → Orders → mark it packed → **Ship with Shiprocket**.
+This creates the Shiprocket order, books the courier and requests the pickup.
+Print the label in Shiprocket. Scans then move the order to shipped and
+delivered. Render's free plan sleeps when idle and can miss a scan, because
+Shiprocket does not send it again; correct the status by hand in that case.
 
 ## 4. Switch the websites from demo to live
 
