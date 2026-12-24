@@ -181,6 +181,11 @@ export function validateEnvironment(input: Environment): Environment {
       (environment === "production"
         ? `${customerWebUrl.replace(/\/$/, "")}/vendor`
         : "http://localhost:5174"),
+    ADMIN_WEB_URL:
+      input.ADMIN_WEB_URL ||
+      (environment === "production"
+        ? `${customerWebUrl.replace(/\/$/, "")}/admin`
+        : "http://localhost:5175"),
     SHIPPING_PROVIDER: shippingProvider,
     WHATSAPP_PROVIDER: whatsappProvider,
     SMS_PROVIDER: smsProvider,

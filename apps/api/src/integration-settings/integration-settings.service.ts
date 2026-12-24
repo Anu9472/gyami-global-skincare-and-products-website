@@ -117,7 +117,7 @@ export class IntegrationSettingsService {
   }
 
   private mask(key: IntegrationSettingKey, value: string): string {
-    if (key === "SHIPROCKET_EMAIL") {
+    if (key === "SHIPROCKET_EMAIL" || key === "BREVO_SENDER_EMAIL") {
       const [name, domain] = value.split("@");
       return domain ? `${name.slice(0, 2)}***@${domain}` : "***";
     }

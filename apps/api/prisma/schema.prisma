@@ -224,6 +224,7 @@ enum NotificationStatus {
 enum VerificationOtpPurpose {
   ACCOUNT_VERIFICATION
   PASSWORD_RESET
+  ADMIN_EMAIL_CHANGE
 }
 
 model User {
@@ -258,6 +259,7 @@ model VerificationOtp {
   userId     String    @db.Uuid
   codeHash   String
   purpose    VerificationOtpPurpose @default(ACCOUNT_VERIFICATION)
+  newEmail   String?
   expiresAt  DateTime
   attempts   Int       @default(0)
   consumedAt DateTime?

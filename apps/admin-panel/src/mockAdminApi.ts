@@ -129,7 +129,7 @@ const auditLogs: Row[] = [
 const heroSlides: Row[] = [
   { id: "test-hero-1", eyebrow: "DEEP-CLEANSING RITUAL", title: "A clean reset for busy, urban skin.", description: "Activated charcoal, neem and aloe vera.", ctaLabel: "Explore Charcoal", ctaHref: "/products/charcoal-facewash", imageUrl: `${MEDIA}/gyami-charcoal-hero-poster.jpg`, imageAlt: "Charcoal facewash", isActive: true, sortOrder: 1 },
 ];
-const integrationSettings: Row[] = ["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91"].map((provider) => ({
+const integrationSettings: Row[] = ["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91", "BREVO"].map((provider) => ({
   key: `${provider}_API_KEY`, provider, label: `${provider[0]}${provider.slice(1).toLowerCase()} API key`, secret: true, required: true,
   configured: false, source: "NONE", maskedValue: null, updatedAt: null,
 }));
@@ -153,6 +153,9 @@ function find(rows: Row[], id: string | undefined): Row {
 const sum = (rows: Row[], field: string) =>
   rows.reduce((total, row) => total + Number(row[field] ?? 0), 0);
 
+const DEMO_EMAIL_CODE = "123456";
+let pendingDemoEmail = "";
+
 /** Answers an admin API request from the in-memory TEST data. */
 export function mockAdminRequest(path: string, method: string, body: unknown): unknown {
   const route = path.split("?")[0] ?? path;
@@ -164,6 +167,31 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
     if (id !== DEMO_ADMIN_CREDENTIALS.email || input.password !== DEMO_ADMIN_CREDENTIALS.password)
       throw new Error(`Demo mode: sign in with ${DEMO_ADMIN_CREDENTIALS.email} and the password shown.`);
     return { accessToken: "demo-admin-access", refreshToken: "demo-admin-refresh", user: { id: "demo-admin", email: DEMO_ADMIN_CREDENTIALS.email, role: "ADMIN" } };
+  }
+  if (route === "/auth/admin/forgot-password")
+    return {
+      message: "If this email belongs to an administrator, a reset link has been sent.",
+      ...(typeof input.email === "string" && input.email.trim().toLowerCase() === DEMO_ADMIN_CREDENTIALS.email
+        ? { developmentResetUrl: "/reset-password?token=demo" }
+        : {}),
+    };
+  if (route === "/auth/reset-password") {
+    DEMO_ADMIN_CREDENTIALS.password = String(input.password);
+    return {};
+  }
+  if (route === "/auth/admin/change-password" || route === "/auth/admin/email-change") {
+    if (input.currentPassword !== DEMO_ADMIN_CREDENTIALS.password) throw new Error("Current password is incorrect");
+    if (route === "/auth/admin/change-password") {
+      DEMO_ADMIN_CREDENTIALS.password = String(input.newPassword);
+      return { message: "Password changed. Please sign in again." };
+    }
+    pendingDemoEmail = String(input.newEmail).trim().toLowerCase();
+    return { message: `We sent a 6-digit code to ${pendingDemoEmail}.`, developmentCode: DEMO_EMAIL_CODE };
+  }
+  if (route === "/auth/admin/email-change/confirm") {
+    if (input.code !== DEMO_EMAIL_CODE) throw new Error("Verification code is invalid or expired");
+    DEMO_ADMIN_CREDENTIALS.email = pendingDemoEmail;
+    return { message: "Email changed. Use it the next time you sign in.", email: pendingDemoEmail };
   }
   if (route === "/auth/logout" || route === "/auth/refresh") return {};
 

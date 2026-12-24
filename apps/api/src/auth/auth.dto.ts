@@ -82,6 +82,17 @@ export class ChangeVendorPasswordDto {
   @IsString() @IsNotEmpty() confirmNewPassword!: string;
 }
 
+export class AdminForgotPasswordDto {
+  @IsString() @IsNotEmpty() email!: string;
+}
+
+export class ChangeAdminPasswordDto extends ChangeVendorPasswordDto {}
+
+export class RequestAdminEmailChangeDto {
+  @IsString() @IsNotEmpty() currentPassword!: string;
+  @IsEmail() newEmail!: string;
+}
+
 export class VerifyOtpDto {
   @IsString()
   @Matches(/^\d{6}$/, { message: "OTP must contain exactly 6 digits" })
