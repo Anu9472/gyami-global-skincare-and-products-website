@@ -39,7 +39,7 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { api, assetUrl, isDemoMode, money, type Page } from "./api";
+import { api, assetUrl, isDemoMode, money, type Page, wakeServer } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
@@ -193,20 +193,35 @@ function Login() {
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [slow, setSlow] = useState(false);
   const navTo = useNavigate();
+  useEffect(wakeServer, []);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [pending]);
   if (session) return <Navigate to="/" />;
   return (
     <AuthShell>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (pending) return;
+          setError("");
+          setPending(true);
           void login(id, password)
             .then(() => void navTo("/"))
             .catch((reason: unknown) =>
               setError(
                 reason instanceof Error ? reason.message : "Login failed",
               ),
-            );
+            )
+            .finally(() => setPending(false));
         }}
       >
         <ShieldCheck />
@@ -230,9 +245,10 @@ function Login() {
             autoComplete="current-password"
           />
         </label>
-        {error && <span className="form-error">{error}</span>}
+        {error && <span className="form-error" role="alert">{error}</span>}
+        {slow && <span className="form-success" role="status">The server is waking up. This can take up to a minute.</span>}
         {(import.meta.env.DEV || isDemoMode) && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
-        <button className="primary">Sign in securely</button>
+        <button className="primary" disabled={pending}>{pending ? "Signing in…" : "Sign in securely"}</button>
         <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
       </form>
     </AuthShell>
