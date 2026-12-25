@@ -1,0 +1,29 @@
+name: Keep API awake
+
+# Render's free plan puts the API to sleep after 15 minutes without a visitor,
+# and waking it takes about a minute. GitHub often starts scheduled runs late,
+# so this asks every 5 minutes. The gap from 20:59 to 00:03 UTC (02:29 to 05:33
+# in India) keeps the month under Render's 750 free hours; going over them would
+# suspend the API. Remove this file once the API is on a paid plan.
+on:
+  schedule:
+    - cron: "3-59/5 0-20 * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: keep-api-awake
+  cancel-in-progress: true
+
+jobs:
+  ping:
+    name: Ping the API
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - name: Request the health page
+        run: >-
+          curl --fail --silent --show-error --output /dev/null
+          --retry 3 --retry-all-errors --max-time 70
+          https://gyami-global-api.onrender.com/api/v1/health/ready
