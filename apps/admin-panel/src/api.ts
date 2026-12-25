@@ -30,6 +30,10 @@ if (import.meta.env.PROD && !isDemoMode && typeof rawBase !== "string") {
   );
 }
 const base = typeof rawBase === "string" && rawBase ? rawBase : "/api/v1";
+/** The free server sleeps when idle; waking it early shortens the sign-in wait. */
+export function wakeServer() {
+  if (!isDemoMode) void fetch(`${base}/health/ready`).catch(() => undefined);
+}
 function isAdminSession(value: unknown): value is Session {
   if (!value || typeof value !== "object") return false;
   const session = value as Partial<Session>;

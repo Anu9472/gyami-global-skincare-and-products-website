@@ -30,7 +30,7 @@ const signIn = () =>
 describe("administrator account", () => {
   const fetchMock = vi.fn<typeof fetch>();
   const sent = () => {
-    const [url, init] = fetchMock.mock.calls.at(-1) ?? [];
+    const [url, init] = fetchMock.mock.calls.filter(([, options]) => options?.body).at(-1) ?? [];
     return [url, JSON.parse(init?.body as string)] as [string, unknown];
   };
   beforeEach(() => {

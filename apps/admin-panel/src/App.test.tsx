@@ -23,6 +23,28 @@ describe("admin security", () => {
       await screen.findByRole("heading", { name: "Administrator sign in" }),
     ).toBeInTheDocument();
   });
+  it("sends one sign-in while waiting for a slow server", async () => {
+    const fetchMock = vi.fn<(url: string) => Promise<Response>>(() => new Promise(() => undefined));
+    vi.stubGlobal("fetch", fetchMock);
+    render(
+      <MemoryRouter initialEntries={["/login"]}>
+        <AuthProvider>
+          <QueryClientProvider client={new QueryClient()}>
+            <App />
+          </QueryClientProvider>
+        </AuthProvider>
+      </MemoryRouter>,
+    );
+    fireEvent.click(await screen.findByRole("button", { name: "Sign in securely" }));
+    const button = await screen.findByRole("button", { name: "Signing in…" });
+    expect(button).toBeDisabled();
+    fireEvent.submit(button.closest("form")!);
+    const paths = fetchMock.mock.calls.map(([url]) => url);
+    expect(paths.filter((url) => url.endsWith("/auth/login"))).toHaveLength(1);
+    expect(paths.some((url) => url.endsWith("/health/ready"))).toBe(true);
+    expect(await screen.findByText(/server is waking up/i, {}, { timeout: 5000 })).toBeInTheDocument();
+    vi.unstubAllGlobals();
+  }, 10_000);
   it("rejects a non-admin session stored in the browser", async () => {
     localStorage.setItem(
       "gyami.admin.session",
