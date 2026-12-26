@@ -1,0 +1,175 @@
+/* Hero option: floating product cutout.
+   Product slides drop the framed photo card: a transparent bottle floats over a
+   per-product tinted hero with a gold glow, soft ground shadow and slight tilt.
+   The lifestyle (woman) slide keeps its existing styling. */
+
+.ritual-hero,
+.mobile-ritual {
+  --float-tint-a: #f6eefa;
+  --float-tint-b: #e7d3ee;
+  --float-tint-c: #cfa9dc;
+  --float-glow: rgba(240, 196, 96, .62);
+  --float-ring: rgba(196, 145, 58, .5);
+}
+
+/* Tints: purple (Gold Kesar), saffron (Vitamin C, Haldi Chandan), green (Charcoal + neem). */
+.ritual-hero--kesar,
+.mobile-ritual--kesar { --float-tint-a: #f8f0fb; --float-tint-b: #ead6f1; --float-tint-c: #c99bd9; --float-glow: rgba(236, 190, 92, .66); }
+.ritual-hero--citrus,
+.mobile-ritual--citrus { --float-tint-a: #fff6ea; --float-tint-b: #fde3c2; --float-tint-c: #f6b56c; --float-glow: rgba(255, 196, 92, .72); }
+.ritual-hero--haldi,
+.mobile-ritual--haldi { --float-tint-a: #fff8e8; --float-tint-b: #f8e5b8; --float-tint-c: #e6b54f; --float-glow: rgba(246, 196, 84, .74); }
+.ritual-hero--charcoal,
+.mobile-ritual--charcoal { --float-tint-a: #f2f7f1; --float-tint-b: #d9e8d6; --float-tint-c: #9fc39b; --float-glow: rgba(232, 196, 108, .6); }
+
+/* ---------- Desktop hero ---------- */
+.ritual-hero--float-slide {
+  background:
+    radial-gradient(ellipse 42% 56% at 72% 40%, var(--float-tint-c) 0%, transparent 74%),
+    linear-gradient(105deg, var(--float-tint-a) 0%, var(--float-tint-a) 34%, var(--float-tint-b) 70%, var(--float-tint-b) 100%);
+  transition: background .6s ease;
+}
+.ritual-hero--float-slide .ritual-hero__photo-wash { display: none; }
+.ritual-hero--float-slide .ritual-hero__botanicals { opacity: .4; }
+.ritual-hero--float-slide::after { background: linear-gradient(180deg, transparent, rgba(30, 4, 34, .08)); }
+
+.float-stage { position: absolute; z-index: 0; pointer-events: none; }
+.float-stage--desktop { top: 96px; right: clamp(24px, 6vw, 120px); bottom: 0; width: min(44vw, 640px); }
+.float-stage--mobile { display: none; }
+
+.float-stage__glow {
+  position: absolute; left: 50%; top: 60%; width: 84%; aspect-ratio: 1;
+  border-radius: 50%; transform: translate(-50%, -50%);
+  background: radial-gradient(circle, var(--float-glow) 0%, rgba(255, 226, 160, .22) 34%, transparent 64%);
+  filter: blur(18px);
+  animation: float-glow-pulse 6s ease-in-out infinite;
+}
+.float-stage__ring {
+  position: absolute; left: 50%; top: 50%; width: 70%; aspect-ratio: 1;
+  border: 1px solid var(--float-ring); border-radius: 50%;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 0 18px rgba(255, 255, 255, .12), inset 0 0 60px rgba(255, 232, 178, .35);
+}
+.float-stage__shadow {
+  position: absolute; left: 50%; bottom: 9%; width: 34%; height: 26px;
+  border-radius: 50%; transform: translateX(-50%);
+  background: radial-gradient(ellipse, rgba(40, 14, 30, .34) 0%, rgba(40, 14, 30, .12) 48%, transparent 72%);
+  filter: blur(6px);
+  animation: float-shadow 6s ease-in-out infinite;
+}
+.float-stage__bottle {
+  position: absolute; left: 50%; top: 50%; width: auto; height: min(60vh, 560px); max-width: 82%;
+  object-fit: contain; transform-origin: 50% 70%;
+  filter: drop-shadow(0 0 .6px rgba(58, 22, 52, .55)) drop-shadow(0 1px 1.5px rgba(58, 22, 52, .28)) drop-shadow(-10px 16px 18px rgba(52, 18, 40, .22)) drop-shadow(0 30px 30px rgba(52, 18, 40, .2)) contrast(1.04);
+  animation: float-enter .9s cubic-bezier(.22, 1, .36, 1) both, float-bob 6s ease-in-out .9s infinite;
+}
+/* Key-ingredient card from main, pinned beside the floating bottle. */
+.float-stage .float-stage__note { position: absolute; z-index: 4; top: 12%; right: -2%; bottom: auto; left: auto; }
+
+.float-stage__bottle { z-index: 2; }
+/* Natural ingredients resting around the bottle base, so the product's
+   botanicals are visible without competing with the crisp bottle. */
+.float-stage__ingredient {
+  position: absolute; z-index: 1; height: auto; object-fit: contain;
+  filter: drop-shadow(0 16px 16px rgba(52, 18, 40, .22));
+  animation: ingredient-enter .9s cubic-bezier(.22, 1, .36, 1) .15s both, ingredient-drift 7s ease-in-out 1s infinite;
+}
+.float-stage__ingredient--front-left,
+.float-stage__ingredient--front-right { z-index: 3; bottom: 6%; width: 27%; }
+.float-stage__ingredient--back-left,
+.float-stage__ingredient--back-right { bottom: 13%; width: 27%; }
+.float-stage__ingredient--front-left { left: 20%; }
+.float-stage__ingredient--front-right { right: 17%; }
+.float-stage__ingredient--back-left { left: 25%; }
+.float-stage__ingredient--back-right { right: 21%; }
+.float-stage__ingredient.is-flipped { --flip: -1; width: 22%; }
+.float-stage__ingredient { --flip: 1; }
+.float-stage__ingredient--charcoal-pieces { right: 12%; bottom: 9%; width: 38%; }
+.float-stage__ingredient--saffron-petal { right: 25%; bottom: 10%; width: 17%; }
+.float-stage__ingredient--turmeric-bowl { right: 19%; bottom: 9%; width: 31%; }
+
+@keyframes ingredient-enter {
+  from { opacity: 0; transform: translateY(18px) scaleX(var(--flip)) scale(.92); }
+  to { opacity: 1; transform: translateY(0) scaleX(var(--flip)); }
+}
+@keyframes ingredient-drift {
+  0%, 100% { transform: translateY(0) scaleX(var(--flip)); }
+  50% { transform: translateY(-5px) scaleX(var(--flip)); }
+}
+
+@keyframes float-enter {
+  from { opacity: 0; transform: translate(-50%, -44%) rotate(-2deg) scale(.94); }
+  to { opacity: 1; transform: translate(-50%, -52%) rotate(-6deg) scale(1); }
+}
+@keyframes float-bob {
+  0%, 100% { transform: translate(-50%, -52%) rotate(-6deg); }
+  50% { transform: translate(-50%, -56%) rotate(-4.5deg); }
+}
+@keyframes float-shadow {
+  0%, 100% { opacity: 1; transform: translateX(-50%) scale(1); }
+  50% { opacity: .7; transform: translateX(-50%) scale(.86); }
+}
+@keyframes float-glow-pulse {
+  0%, 100% { opacity: .9; transform: translate(-50%, -50%) scale(1); }
+  50% { opacity: 1; transform: translate(-50%, -50%) scale(1.05); }
+}
+
+/* More breathing room in the hero copy (same text on every slide, so no jumps). */
+@media (min-width: 1101px) {
+  .ritual-hero .ritual-hero__layout { padding-top: clamp(76px, 6.6vw, 96px); padding-bottom: 24px; }
+  .ritual-hero .ritual-hero__copy { max-width: 620px; }
+  .ritual-hero .ritual-hero__edition { margin-bottom: 48px; }
+  .ritual-hero .ritual-hero__eyebrow { margin-bottom: 22px; }
+  .ritual-hero .ritual-hero__copy h1 { margin-bottom: 30px; line-height: .95; }
+  .ritual-hero .ritual-hero__description { max-width: 520px; line-height: 1.9; }
+  .ritual-hero .ritual-hero__benefits { gap: 12px; margin-top: 38px; }
+  .ritual-hero .ritual-hero__actions { gap: 30px; margin-top: 40px; }
+  .ritual-hero .ritual-hero__assurance { margin-top: 30px; }
+}
+
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ritual-hero--float-slide .ritual-hero__layout { grid-template-columns: minmax(0, 1fr); }
+  .ritual-hero--float-slide .ritual-hero__copy { max-width: 54%; }
+  .float-stage--desktop { right: 0; width: 46vw; }
+  .float-stage__bottle { height: min(56vh, 480px); }
+  .float-stage .float-stage__note { top: 6%; right: 0; }
+}
+
+/* ---------- Mobile hero ---------- */
+@media (max-width: 760px) {
+  .mobile-ritual:not(.mobile-ritual--lifestyle) {
+    background:
+      radial-gradient(ellipse 78% 40% at 50% 54%, var(--float-tint-c) 0%, transparent 76%),
+      linear-gradient(170deg, var(--float-tint-a) 0%, var(--float-tint-b) 62%, var(--float-tint-a) 100%);
+    transition: background .6s ease;
+  }
+  .mobile-ritual__heading { padding: 30px 26px 20px; }
+  .mobile-ritual__eyebrow { margin: 20px 0 12px; }
+  .mobile-ritual__rule { margin: 20px auto 16px; }
+  .mobile-ritual__description { line-height: 1.75; }
+  .mobile-ritual__footer { padding: 20px 22px 24px; }
+  .mobile-ritual__benefits { margin-bottom: 18px; }
+
+  .float-stage--mobile {
+    position: relative; display: block; height: clamp(300px, 92vw, 400px); margin: 0 16px;
+  }
+  .float-stage--mobile .float-stage__glow { width: 80%; }
+  .float-stage--mobile .float-stage__ring { width: 64%; }
+  .float-stage--mobile .float-stage__shadow { bottom: 5%; width: 40%; height: 20px; }
+  .float-stage--mobile .float-stage__bottle { height: 86%; max-width: 74%; }
+  /* Below the bottle on phones so the pump is never covered. */
+  .float-stage--mobile { margin-bottom: 40px; }
+  .float-stage--mobile .float-stage__note { top: auto; right: auto; bottom: -34px; left: 50%; transform: translateX(-50%); gap: 8px; padding: 5px 14px 5px 5px; }
+  .float-stage--mobile .float-stage__note img { width: 40px; height: 40px; border-width: 2px; }
+  .float-stage--mobile .float-stage__note small { font-size: .5rem; }
+  .float-stage--mobile .float-stage__note strong { font-size: .76rem; }
+  .float-stage--mobile .float-stage__note em { font-size: .62rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .float-stage__bottle { animation: none; transform: translate(-50%, -52%) rotate(-6deg); }
+  .float-stage__shadow,
+  .float-stage__glow,
+  .float-stage__ingredient { animation: none; }
+  .float-stage__ingredient { transform: scaleX(var(--flip)); }
+}

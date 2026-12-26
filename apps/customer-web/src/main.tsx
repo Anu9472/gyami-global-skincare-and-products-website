@@ -5,6 +5,7 @@ import { installChunkRecovery } from './app/chunkRecovery';
 import './styles/global.css';
 import './styles/mobile-product-hero.css';
 import './styles/mobile-reference.css';
+import './styles/hero-float.css';
 
 installChunkRecovery();
 
