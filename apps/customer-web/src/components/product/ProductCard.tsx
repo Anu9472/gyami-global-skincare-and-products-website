@@ -1,39 +1,14 @@
 import { BadgeCheck, Plus, Star } from 'lucide-react';
-import { useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import type { Product } from '../../api/types';
-import { ApiError, getErrorMessage } from '../../api/errors';
-import { useAuth } from '../../auth/AuthProvider';
-import { useAddToCart } from '../../features/cart/hooks';
+import { useAddProduct } from '../../features/cart/useAddProduct';
 import { discountPercentage, formatMoney } from '../ui/format';
 
 export function ProductCard({ product }: { product: Product }) {
-  const addToCart = useAddToCart();
-  const { isAuthenticated } = useAuth();
-  const location = useLocation();
-  const navigate = useNavigate();
-  const [notice, setNotice] = useState('');
+  const { add, notice, isPending, isError } = useAddProduct(product);
   const discount = discountPercentage(product.price, product.mrp);
   const outOfStock = product.stockStatus === 'OUT_OF_STOCK';
   const comingSoon = product.price.amount === 0;
-
-  const add = async () => {
-    const returnTo = `${location.pathname}${location.search}`;
-    if (!isAuthenticated) {
-      await navigate('/login', { state: { from: returnTo } });
-      return;
-    }
-    try {
-      await addToCart.mutateAsync({ productId: product.id, quantity: 1 });
-      setNotice(`${product.name} added to cart.`);
-    } catch (error) {
-      if (error instanceof ApiError && error.status === 401) {
-        await navigate('/login', { state: { from: returnTo, notice: 'Please sign in to add products to your cart.' } });
-        return;
-      }
-      setNotice(getErrorMessage(error));
-    }
-  };
 
   return (
     <article className="product-card">
@@ -52,8 +27,8 @@ export function ProductCard({ product }: { product: Product }) {
           <button
             className="add-button"
             type="button"
-            disabled={outOfStock || addToCart.isPending}
-            aria-label={addToCart.isPending ? `Adding ${product.name} to cart` : outOfStock ? `${product.name} is unavailable` : `Add ${product.name} to cart`}
+            disabled={outOfStock || isPending}
+            aria-label={isPending ? `Adding ${product.name} to cart` : outOfStock ? `${product.name} is unavailable` : `Add ${product.name} to cart`}
             title={outOfStock ? 'Out of stock' : 'Add to cart'}
             onClick={(event) => {
               event.preventDefault();
@@ -64,7 +39,7 @@ export function ProductCard({ product }: { product: Product }) {
             <Plus aria-hidden="true" />
           </button>
         </div>
-        {notice && <p className={addToCart.isError ? 'product-notice form-error' : 'product-notice'} role="status" aria-live="polite">{notice}</p>}
+        {notice && <p className={isError ? 'product-notice form-error' : 'product-notice'} role="status" aria-live="polite">{notice}</p>}
       </div>
     </article>
   );

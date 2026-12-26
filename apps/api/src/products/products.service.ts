@@ -168,14 +168,19 @@ export class ProductsService {
         ? { inventory: { is: { quantity: { gt: 0 } } } }
         : {}),
     };
-    const orderBy: Prisma.ProductOrderByWithRelationInput =
+    // Ties go to the newest product, and id keeps pages from overlapping.
+    const newest: Prisma.ProductOrderByWithRelationInput[] = [
+      { createdAt: "desc" },
+      { id: "desc" },
+    ];
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
       query.sort === "PRICE_ASC"
-        ? { price: "asc" }
+        ? [{ price: "asc" }, ...newest]
         : query.sort === "PRICE_DESC"
-          ? { price: "desc" }
+          ? [{ price: "desc" }, ...newest]
           : query.sort === "POPULAR"
-            ? { orderItems: { _count: "desc" } }
-            : { createdAt: "desc" };
+            ? [{ orderItems: { _count: "desc" } }, ...newest]
+            : newest;
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,

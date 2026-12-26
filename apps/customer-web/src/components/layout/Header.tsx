@@ -4,6 +4,11 @@ import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 import logoImage from '../../assets/gyami/gyami-logo-small.jpeg';
 import { useAuth } from '../../auth/AuthProvider';
 import { useCart } from '../../features/cart/hooks';
+import { useCategories } from '../../features/catalogue/hooks';
+
+interface NavCategory { id?: string; name: string; slug: string }
+
+const openingCategories: NavCategory[] = [{ name: 'Skincare', slug: 'skincare' }, { name: 'Home Care', slug: 'home-care' }];
 
 export function Header() {
   const [menuOpen, setMenuOpen] = useState(false);
@@ -13,7 +18,10 @@ export function Header() {
   const isHome = location.pathname === '/';
   const onCatalogue = location.pathname === '/products' || location.pathname === '/shop';
   const activeCategory = onCatalogue ? new URLSearchParams(location.search).get('category') : undefined;
-  const categoryClass = (category: string | null) => (activeCategory === category ? 'active' : undefined);
+  // Admin-managed categories; the opening two stand in until they load.
+  const categories = useCategories().data ?? openingCategories;
+  const isActive = (category: NavCategory) => Boolean(activeCategory) && (activeCategory === category.slug || activeCategory === category.id);
+  const categoryClass = (category: NavCategory) => (isActive(category) ? 'active' : undefined);
   const { session, logout } = useAuth();
   const cart = useCart(Boolean(session));
 
@@ -39,7 +47,7 @@ export function Header() {
           <NavLink className="cart-action" to="/cart" onClick={() => setMenuOpen(false)}><ShoppingBag size={20} /> Cart <span>{session ? (cart.data?.itemCount ?? 0) : 0}</span></NavLink>
         </nav>
       </div>
-      {!isHome && <div className="category-nav-wrap"><nav className="shell category-nav" aria-label="Main navigation"><Link className={categoryClass(null)} aria-current={activeCategory === null ? 'page' : undefined} to="/products">All products</Link><Link className={categoryClass('cat-skincare')} aria-current={activeCategory === 'cat-skincare' ? 'page' : undefined} to="/products?category=cat-skincare">Skincare</Link><Link className={categoryClass('cat-home-care')} aria-current={activeCategory === 'cat-home-care' ? 'page' : undefined} to="/products?category=cat-home-care">Home care</Link><a href="/#our-story">Our story</a><a href="/#our-philosophy">Philosophy</a></nav></div>}
+      {!isHome && <div className="category-nav-wrap"><nav className="shell category-nav" aria-label="Main navigation"><Link className={activeCategory === null ? 'active' : undefined} aria-current={activeCategory === null ? 'page' : undefined} to="/products">All products</Link>{categories.map((category) => <Link key={category.slug} className={categoryClass(category)} aria-current={isActive(category) ? 'page' : undefined} to={`/products?category=${encodeURIComponent(category.slug)}`}>{category.name}</Link>)}<a href="/#our-story">Our story</a><a href="/#our-philosophy">Philosophy</a></nav></div>}
     </header>
   </>;
 }

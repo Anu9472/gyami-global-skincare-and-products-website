@@ -132,7 +132,7 @@ export function createMockMarketplaceApi(options: MockMarketplaceOptions = {}): 
       const search = query.search?.trim().toLowerCase();
       let items = catalog.filter((product) =>
         (!search || `${product.name} ${product.vendor.name} ${product.categoryName}`.toLowerCase().includes(search)) &&
-        (!query.category || product.categoryId === query.category || product.categoryName.toLowerCase() === query.category.toLowerCase()) &&
+        (!query.category || product.categoryId === query.category || categories.some((category) => category.id === product.categoryId && category.slug === query.category) || product.categoryName.toLowerCase() === query.category.toLowerCase()) &&
         (!query.vendorId || product.vendor.id === query.vendorId) &&
         (!query.productType || product.productType === query.productType) &&
         (query.minPrice === undefined || product.price.amount >= query.minPrice) &&
