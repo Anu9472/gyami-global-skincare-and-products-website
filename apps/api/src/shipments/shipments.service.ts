@@ -9,6 +9,7 @@ import { ConfigService } from "@nestjs/config";
 import { OrderStatus, Prisma, Role, ShipmentStatus } from "@prisma/client";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { RequestUser } from "../common/request-user";
+import { isTrialOrder } from "../common/trial-orders";
 import { PrismaService } from "../database/prisma.service";
 import { IntegrationSettingsService } from "../integration-settings/integration-settings.service";
 import { NotificationsService } from "../notifications/notifications.service";
@@ -212,6 +213,9 @@ export class ShipmentsService {
       id: vendorOrderId,
       vendor: { userId },
     });
+    if (isTrialOrder(order.vendorOrderNumber)) {
+      throw new BadRequestException("Trial orders cannot be sent to a courier");
+    }
     return order.shipment ?? this.createShipmentRecord(order);
   }
 
@@ -225,6 +229,7 @@ export class ShipmentsService {
     if (order.status !== OrderStatus.PACKED) {
       throw new BadRequestException("Mark the order packed before booking a courier");
     }
+    if (isTrialOrder(order.vendorOrderNumber)) return this.bookTrialOrder(order);
     let shipment = order.shipment ?? (await this.createShipmentRecord(order));
     if (
       !shipment.providerShipmentId ||
@@ -281,6 +286,28 @@ export class ShipmentsService {
       status: shipment.status,
       pickupRequested: !pickupError,
       ...(pickupError ? { pickupError } : {}),
+    };
+  }
+
+  /** Shows the result of a booking without contacting a courier. */
+  private async bookTrialOrder(order: ShippableOrder) {
+    const details = {
+      provider: "TRIAL",
+      awb: order.shipment?.awb ?? `${order.vendorOrderNumber}-AWB`,
+      status: ShipmentStatus.READY_TO_SHIP,
+    };
+    const shipment = await this.prisma.shipment.upsert({
+      where: { vendorOrderId: order.id },
+      create: { vendorOrderId: order.id, idempotencyKey: `shipment:${order.id}`, ...details },
+      update: details,
+    });
+    return {
+      id: shipment.id,
+      awb: shipment.awb,
+      trackingUrl: shipment.trackingUrl,
+      status: shipment.status,
+      pickupRequested: false,
+      trial: true,
     };
   }
 
