@@ -113,6 +113,7 @@ const products = [
       "gallery/trio/2.webp",
       "gallery/trio/3.webp",
       "gallery/trio/4.webp",
+      "gallery/trio/5.webp",
     ],
   },
   {
@@ -130,6 +131,8 @@ const products = [
       "gyami-detergent-liquid-premium.png",
       "gallery/detergent/2.webp",
       "gallery/detergent/3.webp",
+      "gallery/detergent/4.webp",
+      "gallery/detergent/5.webp",
     ],
   },
 ];

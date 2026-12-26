@@ -149,8 +149,8 @@ export function ProductDetailsPage() {
       </nav>
 
       <article className="product-detail">
-        <section className={`gallery${images.length > 1 ? ' gallery--multi' : ''}`} aria-label="Product images">
-          {images.length > 1 && (
+        <section className={`gallery${images.length > 0 ? ' gallery--multi' : ''}`} aria-label="Product images">
+          {images.length > 0 && (
             <div className="thumbnails" role="tablist" aria-label="Choose a product image" aria-orientation="vertical">
               {images.map((image, index) => (
                 <button
