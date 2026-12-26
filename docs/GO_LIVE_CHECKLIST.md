@@ -64,6 +64,14 @@ The shop therefore looks the same as the demo after the switch, and nobody can
 buy a product until the admin enters its stock. Category and
 hero-slide images are stored in the database, so redeploys don't lose them.
 
+### Trial data
+
+`STORE_TRIAL_DATA=true` in `render.yaml` adds 14 pretend orders (`TRIAL-1001`
+onwards) with payments, refunds, returns and 4 pretend customers. They never
+contact Shiprocket or Razorpay and do not change stock, but they do count in the
+dashboard, reports and exports. **Before launch, set it to `"false"`**: the next
+deploy removes all of them and leaves real orders alone.
+
 ## 3. Provider keys (Admin → System status → System configuration)
 
 These are saved encrypted in the database from the admin panel after the first

@@ -22,7 +22,7 @@ export function FulfilmentActions({ id, status, shipment }: { id: string; status
   const refresh = () =>
     Promise.all(["admin-orders", "admin-order", "admin-shipments", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   const book = useMutation({
-    mutationFn: () => api.post<{ awb: string; pickupRequested: boolean; pickupError?: string }>(`/shipments/admin/vendor-orders/${id}`, {}),
+    mutationFn: () => api.post<{ awb: string; pickupRequested: boolean; pickupError?: string; trial?: boolean }>(`/shipments/admin/vendor-orders/${id}`, {}),
     onSuccess: refresh,
   });
   const update = useMutation({
@@ -94,7 +94,9 @@ export function FulfilmentActions({ id, status, shipment }: { id: string; status
       )}
       {book.data && (
         <small role="status">
-          {book.data.pickupRequested
+          {book.data.trial
+            ? "Trial order: no real courier was booked and nothing was charged."
+            : book.data.pickupRequested
             ? "Courier booked and pickup requested. Print the label in Shiprocket."
             : `Courier booked, but the pickup was not scheduled: ${book.data.pickupError ?? "unknown reason"}. Schedule it in Shiprocket.`}
         </small>

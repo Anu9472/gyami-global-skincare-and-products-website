@@ -6,7 +6,7 @@ services:
     region: singapore
     autoDeployTrigger: commit
     buildCommand: npm ci --include=dev && npm run prisma:generate --workspace @gyami-global/api && npm run build --workspace @gyami-global/api
-    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:bootstrap-store-vendor --workspace @gyami-global/api && npm run prisma:bootstrap-customer --workspace @gyami-global/api && npm run prisma:bootstrap-catalogue --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
+    startCommand: npm run prisma:migrate --workspace @gyami-global/api && npm run prisma:bootstrap-production --workspace @gyami-global/api && npm run prisma:bootstrap-store-vendor --workspace @gyami-global/api && npm run prisma:bootstrap-customer --workspace @gyami-global/api && npm run prisma:bootstrap-catalogue --workspace @gyami-global/api && npm run prisma:trial-data --workspace @gyami-global/api && npm run prisma:seed-home-hero --workspace @gyami-global/api && node apps/api/dist/src/main.js
     healthCheckPath: /api/v1/health/ready
     envVars:
       - key: NODE_ENV
@@ -46,6 +46,10 @@ services:
         sync: false
       # Fill an empty shop with the six launch products, at zero stock.
       - key: STORE_STARTER_CATALOGUE
+        value: "true"
+      # Pretend orders, payments, refunds and returns for the client's trial.
+      # Change to "false" before launch: the next deploy then removes them all.
+      - key: STORE_TRIAL_DATA
         value: "true"
       # GYAMI's own store vendor (created at startup if missing). Optional, set in
       # the Render dashboard when known: STORE_BUSINESS_EMAIL,

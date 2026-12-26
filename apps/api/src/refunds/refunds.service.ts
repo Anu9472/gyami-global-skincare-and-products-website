@@ -1,5 +1,6 @@
 import { BadRequestException, Injectable } from "@nestjs/common";
 import { Prisma, RefundMethod, RefundStatus } from "@prisma/client";
+import { isTrialOrder } from "../common/trial-orders";
 import { PrismaService } from "../database/prisma.service";
 import { RazorpayPaymentProvider } from "../payments/payment-provider";
 import { completeRefundFinancials } from "./refund-engine";
@@ -40,7 +41,7 @@ export class RefundsService {
   async process(id: string) {
     const refund = await this.prisma.refund.findUniqueOrThrow({
       where: { id },
-      include: { payment: true },
+      include: { payment: true, masterOrder: { select: { orderNumber: true } } },
     });
     if (refund.status === RefundStatus.COMPLETED) return refund;
     if (refund.status === RefundStatus.PROCESSING) return refund;
@@ -54,6 +55,9 @@ export class RefundsService {
       });
       void this.notifications.notifyRefundStatus(updated.id);
       return updated;
+    }
+    if (isTrialOrder(refund.masterOrder.orderNumber)) {
+      return this.complete(id, `TRIAL-REFUND-${id}`);
     }
     if (!refund.payment.providerPaymentId) {
       throw new BadRequestException("Source payment is not provider verified");
