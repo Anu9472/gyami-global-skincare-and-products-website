@@ -1845,6 +1845,13 @@ describe("approval gates", () => {
       }),
     );
 
+    await service.publicList({ page: 1, limit: 20, sort: "POPULAR" });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ orderItems: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }],
+      }),
+    );
+
     await expect(service.publicGet("not-a-real-product")).rejects.toThrow(
       "Product not found",
     );

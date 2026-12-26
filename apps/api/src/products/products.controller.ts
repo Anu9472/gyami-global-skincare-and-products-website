@@ -35,16 +35,16 @@ import { ProductsService } from "./products.service";
 export class ProductsController {
   constructor(private readonly products: ProductsService) {}
   @Get("products")
-  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
-  @Header("CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400")
-  @Header("Vercel-CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400")
+  @Header("Cache-Control", "no-cache, must-revalidate")
+  @Header("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60")
+  @Header("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60")
   list(@Query() query: ProductQueryDto) {
     return this.products.publicList(query);
   }
   @Get("products/:id")
-  @Header("Cache-Control", "public, max-age=60, stale-while-revalidate=300")
-  @Header("CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400")
-  @Header("Vercel-CDN-Cache-Control", "public, s-maxage=300, stale-while-revalidate=86400")
+  @Header("Cache-Control", "no-cache, must-revalidate")
+  @Header("CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60")
+  @Header("Vercel-CDN-Cache-Control", "public, s-maxage=30, stale-while-revalidate=60")
   get(@Param("id") id: string) {
     return this.products.publicGet(id);
   }

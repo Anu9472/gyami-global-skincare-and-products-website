@@ -104,7 +104,9 @@ export function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const locationState = location.state as { from?: string; notice?: string } | null;
-  const destination = locationState?.from ?? '/account';
+  // Fixed on arrival: this page stays mounted during the page transition, when
+  // the location (and its state) already belongs to the next page.
+  const [destination] = useState(() => locationState?.from ?? '/account');
   const [serverError, setServerError] = useState('');
   const [mobile, setMobile] = useState(TEST_CUSTOMER_MOBILE);
   const [otp, setOtp] = useState('');

@@ -3188,3 +3188,14 @@ html body .mobile-ritual h1 { font-weight: 500; line-height: 1.16; letter-spacin
 .app-recovery p { color: #675b67; line-height: 1.6; }
 .app-recovery-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 18px; }
 .app-recovery-slow { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; color: #675b67; font-size: .9rem; }
+
+/* Home collection: buy straight from the card */
+.gyami-card-buy { padding: 0 18px 16px; }
+.gyami-card-button { width: 100%; min-height: 40px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 0 14px; border: 1px solid #4a1252; border-radius: 999px; color: #fff8ec; background: linear-gradient(120deg, #4a1252, #6d2878); font: 700 .82rem/1 'DM Sans', system-ui, sans-serif; text-decoration: none; cursor: pointer; transition: filter .2s ease; }
+.gyami-card-button svg { width: 16px; height: 16px; color: #f0cf83; }
+.gyami-card-button:hover:not(:disabled) { filter: brightness(1.15); }
+.gyami-card-button:focus-visible { outline: 3px solid rgba(186, 145, 71, .6); outline-offset: 3px; }
+.gyami-card-button:disabled { opacity: .7; cursor: progress; }
+.gyami-card-button--quiet { border-color: rgba(116, 61, 123, .3); color: #4a1252; background: transparent; }
+.gyami-card-buy .product-notice { text-align: center; }
+@media (max-width: 640px) { .gyami-card-buy { padding: 0 11px 12px; } .gyami-card-button { min-height: 44px; padding: 0 8px; font-size: .78rem; } }
