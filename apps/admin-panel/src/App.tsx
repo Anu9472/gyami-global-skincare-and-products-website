@@ -436,6 +436,8 @@ interface Category {
   slug: string;
   description?: string;
   imageUrl?: string | null;
+  /** Photo of the category's first product, shown until it has its own image. */
+  coverImageUrl?: string | null;
   isActive?: boolean;
 }
 function Categories() {
@@ -536,7 +538,7 @@ function Categories() {
           columns={["Image", "Name", "Slug", "Description", "Status", "Actions"]}
           rows={
             q.data?.map((c) => [
-              c.imageUrl ? <img className="category-thumb" src={assetUrl(c.imageUrl)} alt="" /> : <span className="category-thumb category-thumb--empty"><ImageIcon /></span>,
+              c.imageUrl || c.coverImageUrl ? <img className="category-thumb" src={assetUrl(c.imageUrl || c.coverImageUrl)} alt="" /> : <span className="category-thumb category-thumb--empty"><ImageIcon /></span>,
               c.name,
               c.slug,
               c.description ?? "—",
@@ -587,7 +589,7 @@ function Categories() {
                 <label className="secondary file-button"><Upload /> {preview && !removeImage ? "Replace image" : "Choose image"}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
                 {preview && !removeImage && <button className="secondary danger" type="button" onClick={() => { setImage(undefined); setPreview(undefined); setRemoveImage(true); }}><Trash2 /> Remove</button>}
               </div>
-              <small>JPG, JPEG, PNG or WEBP, up to 5 MB.</small>
+              <small>JPG, JPEG, PNG or WEBP, up to 5 MB. Without an image, the list shows the category's first product photo.</small>
             </div>
             {(validationError || save.error) && <p className="form-error" role="alert">{validationError || save.error?.message}</p>}
             <footer><button className="secondary" type="button" disabled={save.isPending} onClick={closeEditor}>Cancel</button><button className="primary" disabled={save.isPending}>{save.isPending ? (image ? "Optimizing & saving…" : "Saving…") : "Save category"}</button></footer>
