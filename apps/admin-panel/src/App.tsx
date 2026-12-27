@@ -383,7 +383,7 @@ function Products() {
           {q.data?.data.map((p) => (
             <article className="card" key={p.id}>
               {p.images[0]?.url ? (
-                <img src={p.images[0].url} alt={p.name} />
+                <img src={assetUrl(p.images[0].url)} alt={p.name} />
               ) : (
                 <div className="product-image-placeholder" aria-label="No image">
                   <ShoppingBag />
