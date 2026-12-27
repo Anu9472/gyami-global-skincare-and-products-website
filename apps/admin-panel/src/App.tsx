@@ -606,13 +606,15 @@ interface Order {
   paymentMethod: string;
   payableTotal: string;
   placedAt: string;
+  deliveryAddressSnapshot?: Partial<Record<"recipientName" | "mobile" | "line1" | "line2" | "landmark" | "city" | "state" | "pincode", string | null>>;
+  payments?: Array<{ status: string }>;
   vendorOrders: Array<{
     id: string;
     vendorOrderNumber: string;
     status: string;
     orderTotal: string;
     vendor: { businessName: string };
-    items: unknown[];
+    items: Array<{ id: string; productName: string; quantity: number; lineTotal: string; status: string }>;
     shipment?: { status: string; provider?: string; awb?: string };
   }>;
 }
@@ -705,6 +707,9 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
                 {new Date(q.data.placedAt).toLocaleString("en-IN")} ·{" "}
                 {q.data.paymentMethod} · {money(q.data.payableTotal)}
               </p>
+              {q.data.payments?.[0] && <p>Payment: <Status value={q.data.payments[0].status} /></p>}
+              <h3>Deliver to</h3>
+              <DeliveryAddress address={q.data.deliveryAddressSnapshot} />
               <h3>Fulfilment</h3>
               {q.data.vendorOrders.map((vendorOrder) => (
                 <section className="card" key={vendorOrder.id}>
@@ -713,7 +718,14 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
                     {vendorOrder.vendorOrderNumber} · {money(vendorOrder.orderTotal)}
                   </p>
                   <Status value={vendorOrder.status} />
-                  <p>{vendorOrder.items.length} order item(s)</p>
+                  <ul className="order-items">
+                    {vendorOrder.items.map((item) => (
+                      <li key={item.id}>
+                        <span><strong>{item.quantity} × {item.productName}</strong>{item.status !== vendorOrder.status && <Status value={item.status} />}</span>
+                        <span>{money(item.lineTotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <small>
                     {vendorOrder.shipment
                       ? `Shipment ${vendorOrder.shipment.awb ?? vendorOrder.shipment.status}`
@@ -728,6 +740,18 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
     </div>
   );
 }
+function DeliveryAddress({ address }: { address: Order["deliveryAddressSnapshot"] }) {
+  if (!address) return <p>No address was saved with this order.</p>;
+  const street = [address.line1, address.line2, address.landmark].filter(Boolean).join(", ");
+  const place = [address.city, address.state, address.pincode].filter(Boolean).join(", ");
+  return (
+    <section className="card">
+      <strong>{address.recipientName}</strong>
+      {address.mobile && <p><a href={`tel:${address.mobile}`}>{address.mobile}</a></p>}
+      <p>{street}<br />{place}</p>
+    </section>
+  );
+}
 const resourceConfig = {
   customers: [
     "Customers",
@@ -737,7 +761,7 @@ const resourceConfig = {
   payments: [
     "Payments",
     "/admin/payments",
-    ["providerOrderId", "method", "amount", "status", "createdAt"],
+    ["order", "method", "amount", "status", "providerOrderId", "createdAt"],
   ],
   shipments: [
     "Shipments",
@@ -815,6 +839,10 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
         user?.mobile ||
         "—"
       );
+    }
+    if (field === "order") {
+      const order = row.masterOrder as { orderNumber?: string } | undefined;
+      return order?.orderNumber ?? "—";
     }
     return formatCell(field, row[field]);
   };

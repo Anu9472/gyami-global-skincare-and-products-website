@@ -1,4 +1,6 @@
 import {
+  ComplaintCategory,
+  ComplaintStatus,
   OrderStatus,
   PaymentMethod,
   PaymentStatus,
@@ -15,9 +17,9 @@ import {
 } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
-import { TRIAL_ORDER_PREFIX } from "../src/common/trial-orders";
+import { TRIAL_EMAIL, TRIAL_ORDER_PREFIX } from "../src/common/trial-orders";
 
-// Pretend orders, payments, refunds and returns, so the client can try the
+// Pretend orders, payments, refunds, returns, reviews and complaints, so the client can try the
 // admin panel before real customers order.
 //
 // - STORE_TRIAL_DATA=true adds them once. Later deploys leave them as the
@@ -40,7 +42,7 @@ const customers = [
 ];
 const emailOf = (key: string) => `trial-${key}@gyami.invalid`;
 const trialCustomer = {
-  user: { email: { startsWith: "trial-", endsWith: "@gyami.invalid" } },
+  user: { email: TRIAL_EMAIL },
 } satisfies Prisma.CustomerProfileWhereInput;
 
 interface TrialOrder {
@@ -68,14 +70,14 @@ const orders: TrialOrder[] = [
   { customer: 3, daysAgo: 1, method: COD, status: OrderStatus.PROCESSING, payment: PaymentStatus.PENDING, items: [[4, 1]] },
   { customer: 0, daysAgo: 2, method: PREPAID, status: OrderStatus.PACKED, payment: PaymentStatus.PAID, items: [[2, 2], [5, 1]] },
   { customer: 1, daysAgo: 4, method: PREPAID, status: OrderStatus.SHIPPED, payment: PaymentStatus.PAID, items: [[1, 2]], shipment: ShipmentStatus.IN_TRANSIT },
-  { customer: 2, daysAgo: 12, method: COD, ...delivered, payment: PaymentStatus.PENDING, items: [[0, 1], [3, 1]] },
+  { customer: 2, daysAgo: 12, method: COD, ...delivered, payment: PaymentStatus.PAID, items: [[0, 1], [3, 1]] },
   {
     customer: 3, daysAgo: 7, method: PREPAID, ...delivered, payment: PaymentStatus.PAID, items: [[2, 1], [0, 1]],
     itemStatus: OrderStatus.RETURN_REQUESTED,
     return: { reason: "The pump was broken", resolution: ReturnResolution.REFUND, status: ReturnStatus.REQUESTED },
   },
   {
-    customer: 0, daysAgo: 8, method: COD, ...delivered, payment: PaymentStatus.PENDING, items: [[4, 1]],
+    customer: 0, daysAgo: 8, method: COD, ...delivered, payment: PaymentStatus.PAID, items: [[4, 1]],
     itemStatus: OrderStatus.RETURN_REQUESTED,
     return: { reason: "Wrong product received", resolution: ReturnResolution.REPLACEMENT, status: ReturnStatus.PICKUP_SCHEDULED },
   },
@@ -86,7 +88,7 @@ const orders: TrialOrder[] = [
     refund: { reason: "The bottle leaked in transit", status: RefundStatus.PENDING },
   },
   {
-    customer: 2, daysAgo: 11, method: COD, ...delivered, payment: PaymentStatus.PENDING, items: [[1, 1]],
+    customer: 2, daysAgo: 11, method: COD, ...delivered, payment: PaymentStatus.PAID, items: [[1, 1]],
     itemStatus: OrderStatus.REFUND_PENDING,
     return: { reason: "Seal was open on arrival", resolution: ReturnResolution.REFUND, status: ReturnStatus.RECEIVED },
     refund: { reason: "Seal was open on arrival", status: RefundStatus.PROCESSING },
@@ -107,7 +109,73 @@ const orders: TrialOrder[] = [
   },
 ];
 
+// Trial reviews never show in the shop, even when published (NOT_TRIAL_REVIEW).
+const reviews = [
+  { order: 1007, rating: 5, comment: "Feels fresh and leaves my skin soft." },
+  { order: 1012, rating: 4, comment: "Nice fragrance and good packing." },
+  { order: 1013, rating: 2, comment: "The smell is too strong for me." },
+];
+const complaints = [
+  { order: 1006, category: ComplaintCategory.DELIVERY, status: ComplaintStatus.OPEN, subject: "My order is late", description: "The tracking has not moved for two days." },
+  { order: 1009, category: ComplaintCategory.PRODUCT, status: ComplaintStatus.IN_PROGRESS, subject: "Wrong product received", description: "I ordered one face wash and received another." },
+];
+
 async function addTrialData() {
+  await addTrialOrders();
+  await addTrialFeedback();
+}
+
+/** Separate from the orders, so a store that already has those gets it too. */
+async function addTrialFeedback() {
+  const added = await prisma.complaint.count({ where: { customer: trialCustomer } });
+  if (added > 0) return;
+  const master = (order: number) =>
+    prisma.masterOrder.findUnique({
+      where: { orderNumber: `${TRIAL_ORDER_PREFIX}${order}` },
+      include: { vendorOrders: { include: { items: { orderBy: { createdAt: "asc" } } } } },
+    });
+  const writes: Prisma.PrismaPromise<unknown>[] = [
+    // Orders added before COD payments were marked paid on delivery.
+    prisma.payment.updateMany({
+      where: {
+        method: COD,
+        status: PaymentStatus.PENDING,
+        masterOrder: { customer: trialCustomer, status: OrderStatus.DELIVERED },
+      },
+      data: { status: PaymentStatus.PAID },
+    }),
+  ];
+  for (const { order, rating, comment } of reviews) {
+    const found = await master(order);
+    const item = found?.vendorOrders[0]?.items[0];
+    if (!found || !item) continue;
+    writes.push(
+      prisma.review.create({
+        data: { customerId: found.customerId, productId: item.productId, orderItemId: item.id, rating, comment: `TRIAL: ${comment}` },
+      }),
+    );
+  }
+  for (const { order, subject, ...complaint } of complaints) {
+    const found = await master(order);
+    if (!found) continue;
+    writes.push(
+      prisma.complaint.create({
+        data: {
+          ...complaint,
+          referenceNumber: `CMP-${TRIAL_ORDER_PREFIX}${order}`,
+          customerId: found.customerId,
+          masterOrderId: found.id,
+          vendorOrderId: found.vendorOrders[0]?.id,
+          subject: `TRIAL: ${subject}`,
+        },
+      }),
+    );
+  }
+  await prisma.$transaction(writes);
+  console.log("Added trial reviews and complaints.");
+}
+
+async function addTrialOrders() {
   if ((await prisma.customerProfile.count({ where: trialCustomer })) > 0) return;
   const products = await prisma.product.findMany({
     where: { status: ProductStatus.APPROVED },
@@ -334,6 +402,8 @@ async function removeTrialData() {
       await tx.settlement.deleteMany({
         where: { id: { in: settlements.map(({ id }) => id) }, items: { none: {} } },
       });
+      await tx.review.deleteMany({ where: { customer: trialCustomer } });
+      await tx.complaint.deleteMany({ where: { customer: trialCustomer } });
       await tx.vendorLedger.deleteMany({ where: { vendorOrder } });
       await tx.refund.deleteMany({ where: { masterOrder } });
       await tx.replacement.deleteMany({ where: { orderItem: { vendorOrder } } });

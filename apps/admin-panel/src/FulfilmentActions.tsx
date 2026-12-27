@@ -20,7 +20,7 @@ export function FulfilmentActions({ id, status, shipment }: { id: string; status
   const [awb, setAwb] = useState("");
   const [trackingUrl, setTrackingUrl] = useState("");
   const refresh = () =>
-    Promise.all(["admin-orders", "admin-order", "admin-shipments", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
+    Promise.all(["admin-orders", "admin-order", "shipments", "payments", "refunds", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   const book = useMutation({
     mutationFn: () => api.post<{ awb: string; pickupRequested: boolean; pickupError?: string; trial?: boolean }>(`/shipments/admin/vendor-orders/${id}`, {}),
     onSuccess: refresh,
@@ -86,7 +86,7 @@ export function FulfilmentActions({ id, status, shipment }: { id: string; status
           className="danger"
           disabled={update.isPending}
           onClick={() => {
-            if (window.confirm("Cancel this order? The customer will be notified.")) update.mutate({ status: "CANCELLED" });
+            if (window.confirm("Cancel this order? This cannot be undone. The stock goes back, and if the customer paid online, a refund is added to Refunds for you to process.")) update.mutate({ status: "CANCELLED" });
           }}
         >
           Cancel order

@@ -7,6 +7,7 @@ import {
 import { Prisma, ProductStatus, ReviewStatus, Role, VendorStatus } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaService } from "../database/prisma.service";
+import { NOT_TRIAL_REVIEW } from "../common/trial-orders";
 import { VendorsService } from "../vendors/vendors.service";
 import type {
   AdminUpdateProductDto,
@@ -668,6 +669,7 @@ export class ProductsService {
         where: {
           productId: { in: productIds },
           status: ReviewStatus.PUBLISHED,
+          ...NOT_TRIAL_REVIEW,
         },
         _avg: { rating: true },
         _count: { rating: true },
@@ -675,6 +677,7 @@ export class ProductsService {
       this.prisma.review.findMany({
         where: {
           status: ReviewStatus.PUBLISHED,
+          ...NOT_TRIAL_REVIEW,
           product: {
             vendorId: { in: vendorIds },
             status: ProductStatus.APPROVED,
