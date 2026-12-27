@@ -1304,3 +1304,19 @@ p {
 .login > form .primary { padding: 14px 18px; font-size: 18px; }
 .login > form .form-error, .login > form .demo-credentials { font-size: 16px; }
 .login > form .demo-credentials span { font-size: 17px; overflow-wrap: anywhere; }
+
+.order-items {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0;
+  padding: 0;
+  list-style: none;
+}
+.order-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.order-items .status {
+  margin-left: 0.5rem;
+}

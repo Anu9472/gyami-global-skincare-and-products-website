@@ -11,6 +11,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import type { RequestUser } from "../common/request-user";
 import { isTrialOrder } from "../common/trial-orders";
 import { PrismaService } from "../database/prisma.service";
+import { markCodCollected } from "../payments/cod-payment";
 import { IntegrationSettingsService } from "../integration-settings/integration-settings.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import {
@@ -549,6 +550,7 @@ export class ShipmentsService {
               where: { id: vendorOrder.masterOrderId },
               data: { status: OrderStatus.DELIVERED },
             });
+            await markCodCollected(tx, vendorOrder.masterOrderId);
           }
         }
         await tx.providerEvent.update({

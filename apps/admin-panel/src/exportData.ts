@@ -90,7 +90,7 @@ export const datasets: Dataset[] = [
   {
     key: "payments", title: "Payments", description: "Method, amount and payment status.",
     path: "/admin/payments", paged: true, dateField: ["createdAt"],
-    columns: [col("Reference", "providerOrderId"), col("Method", "method"), col("Amount (INR)", "amount"), col("Status", "status"), col("Created", "createdAt")],
+    columns: [col("Order", "masterOrder.orderNumber"), col("Reference", "providerOrderId"), col("Method", "method"), col("Amount (INR)", "amount"), col("Status", "status"), col("Created", "createdAt")],
   },
   {
     key: "refunds", title: "Refunds", description: "Refund method, amount, reason and status.",

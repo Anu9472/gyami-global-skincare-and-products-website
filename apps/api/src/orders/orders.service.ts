@@ -1,5 +1,6 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from "@nestjs/common";
@@ -21,6 +22,8 @@ import {
   releaseOrderItemInventory,
   reserveInventory,
 } from "../inventory/reservation-engine";
+import { isTrialOrder } from "../common/trial-orders";
+import { markCodCollected } from "../payments/cod-payment";
 import { VendorsService } from "../vendors/vendors.service";
 import { NotificationsService } from "../notifications/notifications.service";
 import type { CreateOrderDto } from "./orders.dto";
@@ -464,10 +467,16 @@ export class OrdersService {
         )
       : undefined;
     const updated = await this.prisma.$transaction(async (tx) => {
-      const updated = await tx.vendorOrder.update({
-        where: { id },
+      // Only one request may move the order on, so a double click cannot
+      // return the stock or add the refund twice.
+      const moved = await tx.vendorOrder.updateMany({
+        where: { id, status: order.status },
         data: { status, deliveredAt, settlementEligibleAt },
       });
+      if (moved.count !== 1)
+        throw new ConflictException("This order was just updated. Refresh and try again.");
+      if (status === OrderStatus.CANCELLED)
+        await this.returnStockAndMoney(tx, id);
       await tx.orderItem.updateMany({
         where: { vendorOrderId: id, status: { not: OrderStatus.CANCELLED } },
         data: {
@@ -487,14 +496,81 @@ export class OrdersService {
           where: { id: order.masterOrderId },
           data: { status },
         });
+        if (status === OrderStatus.DELIVERED)
+          await markCodCollected(tx, order.masterOrderId);
+        // Nothing is owed on a cancelled order, and a late online payment must
+        // not confirm it again.
+        if (status === OrderStatus.CANCELLED)
+          await tx.payment.updateMany({
+            where: {
+              masterOrderId: order.masterOrderId,
+              status: {
+                in: [
+                  PaymentStatus.CREATED,
+                  PaymentStatus.PENDING,
+                  PaymentStatus.AUTHORIZED,
+                ],
+              },
+            },
+            data: { status: PaymentStatus.CANCELLED },
+          });
       }
-      return updated;
+      return tx.vendorOrder.findUniqueOrThrow({ where: { id } });
     });
     await this.notifications
       .notifyVendorOrderStatus(id, status)
       .catch(() => undefined);
     return updated;
   }
+
+  /**
+   * Cancelling a whole order puts its stock back and, when the customer already
+   * paid online, adds one refund for what is left of it, delivery included. The
+   * refund waits in Admin > Refunds; no money moves here.
+   */
+  private async returnStockAndMoney(
+    tx: Prisma.TransactionClient,
+    vendorOrderId: string,
+  ) {
+    const reason = "Order cancelled by the store";
+    const order = await tx.vendorOrder.findUniqueOrThrow({
+      where: { id: vendorOrderId },
+      include: {
+        items: {
+          where: { status: { not: OrderStatus.CANCELLED } },
+          include: { product: { include: { inventory: true } } },
+        },
+        masterOrder: { include: { payments: true } },
+      },
+    });
+    // Trial orders never took any stock.
+    if (!isTrialOrder(order.vendorOrderNumber)) {
+      for (const item of order.items)
+        await releaseOrderItemInventory(tx, item, reason);
+    }
+    const paid = order.masterOrder.payments.find(
+      (payment) =>
+        payment.method === PaymentMethod.PREPAID &&
+        (payment.status === PaymentStatus.PAID ||
+          payment.status === PaymentStatus.PARTIALLY_REFUNDED),
+    );
+    if (!paid) return;
+    await tx.refund.create({
+      data: {
+        masterOrderId: order.masterOrderId,
+        vendorOrderId,
+        paymentId: paid.id,
+        method: "RAZORPAY",
+        amount: order.items.reduce(
+          (sum, item) => sum.add(item.lineTotal),
+          order.shippingAmount,
+        ),
+        reason,
+        idempotencyKey: `cancel-order:${vendorOrderId}`,
+      },
+    });
+  }
+
   async cancelItem(
     userId: string,
     vendorOrderId: string,

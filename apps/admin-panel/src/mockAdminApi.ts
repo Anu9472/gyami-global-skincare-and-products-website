@@ -69,7 +69,8 @@ const orderRow = (
   number: string, offset: number, status: string, method: string, total: number, items: number, shipment?: Row,
 ): Row => ({
   id: number, orderNumber: number, status, paymentMethod: method, payableTotal: String(total), placedAt: day(offset),
-  vendorOrders: [{ id: `${number}-A`, vendorOrderNumber: `${number}-A`, status, orderTotal: String(total), vendor: { businessName: "GYAMI Global" }, items: Array.from({ length: items }, (_, i) => ({ id: i })), shipment }],
+  deliveryAddressSnapshot: { recipientName: "Priya Sharma (TEST)", mobile: "9000000001", line1: "12 Test Street", city: "Pune", state: "Maharashtra", pincode: "411001" },
+  vendorOrders: [{ id: `${number}-A`, vendorOrderNumber: `${number}-A`, status, orderTotal: String(total), vendor: { businessName: "GYAMI Global" }, items: Array.from({ length: items }, (_, i) => ({ id: `${number}-${i}`, productName: String(products[i]?.name), quantity: 1, lineTotal: String(products[i]?.price), status })), shipment }],
 });
 const orders: Row[] = [
   orderRow("TEST-ORD-1006", 0, "CONFIRMED", "PREPAID", 398, 2),
@@ -81,10 +82,10 @@ const orders: Row[] = [
 ];
 
 const payments: Row[] = [
-  { id: "test-pay-1", providerOrderId: "order_TEST1004", method: "PREPAID", amount: "549", status: "PAID", createdAt: day(5) },
-  { id: "test-pay-2", providerOrderId: "order_TEST1003", method: "PREPAID", amount: "239", status: "PAID", createdAt: day(10) },
-  { id: "test-pay-3", providerOrderId: "order_TEST1001", method: "PREPAID", amount: "547", status: "PAID", createdAt: day(32) },
-  { id: "test-pay-4", providerOrderId: "—", method: "COD", amount: "637", status: "COD_PENDING", createdAt: day(2) },
+  { id: "test-pay-1", masterOrder: { orderNumber: "TEST-ORD-1004" }, providerOrderId: "order_TEST1004", method: "PREPAID", amount: "549", status: "PAID", createdAt: day(5) },
+  { id: "test-pay-2", masterOrder: { orderNumber: "TEST-ORD-1003" }, providerOrderId: "order_TEST1003", method: "PREPAID", amount: "239", status: "PAID", createdAt: day(10) },
+  { id: "test-pay-3", masterOrder: { orderNumber: "TEST-ORD-1001" }, providerOrderId: "order_TEST1001", method: "PREPAID", amount: "547", status: "PAID", createdAt: day(32) },
+  { id: "test-pay-4", masterOrder: { orderNumber: "TEST-ORD-1005" }, providerOrderId: "—", method: "COD", amount: "637", status: "COD_PENDING", createdAt: day(2) },
 ];
 const shipments: Row[] = [
   { id: "test-ship-1004", provider: "TEST Courier", awb: "TESTAWB1004", status: "IN_TRANSIT", estimatedDelivery: day(-2), createdAt: day(4) },

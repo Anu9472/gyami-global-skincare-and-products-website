@@ -6,6 +6,7 @@ import {
 } from "@nestjs/common";
 import { OrderStatus, ReviewStatus } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
+import { NOT_TRIAL_REVIEW } from "../common/trial-orders";
 import type { CreateReviewDto, UpdateReviewDto } from "./reviews.dto";
 import { ComplaintCategory } from "@prisma/client";
 import { ConfigService } from "@nestjs/config";
@@ -63,7 +64,7 @@ export class ReviewsService {
   }
   async public(productId: string) {
     const reviews = await this.prisma.review.findMany({
-      where: { productId, status: ReviewStatus.PUBLISHED },
+      where: { productId, status: ReviewStatus.PUBLISHED, ...NOT_TRIAL_REVIEW },
       select: {
         id: true,
         rating: true,
