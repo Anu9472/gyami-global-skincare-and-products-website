@@ -28,7 +28,12 @@ import { discountPercentage, formatMoney } from '../components/ui/format';
 import { useAddToCart } from '../features/cart/hooks';
 import { useProduct, useProductReviews, useRelatedProducts } from '../features/catalogue/hooks';
 
-function ProductImage({ src, alt, className = '' }: { src?: string; alt: string; className?: string }) {
+/** The photo frame follows the main photo's own shape, within limits that keep the page compact. */
+const DEFAULT_FRAME_RATIO = 3 / 4;
+const MIN_FRAME_RATIO = 0.7;
+const MAX_FRAME_RATIO = 1.35;
+
+function ProductImage({ src, alt, className = '', onSize }: { src?: string; alt: string; className?: string; onSize?: (width: number, height: number) => void }) {
   const [failed, setFailed] = useState(false);
 
   useEffect(() => setFailed(false), [src]);
@@ -42,7 +47,7 @@ function ProductImage({ src, alt, className = '' }: { src?: string; alt: string;
     );
   }
 
-  return <img className={className} src={src} alt={alt} width="900" height="900" decoding="async" fetchPriority="high" onError={() => setFailed(true)} />;
+  return <img className={className} src={src} alt={alt} width="900" height="900" decoding="async" fetchPriority="high" onLoad={(event) => onSize?.(event.currentTarget.naturalWidth, event.currentTarget.naturalHeight)} onError={() => setFailed(true)} />;
 }
 
 function ProductDetailsSkeleton() {
@@ -68,6 +73,7 @@ export function ProductDetailsPage() {
   const navigate = useNavigate();
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [frameRatio, setFrameRatio] = useState(DEFAULT_FRAME_RATIO);
   const [lightboxOpen, setLightboxOpen] = useState(false);
   const [zoom, setZoom] = useState<{ x: number; y: number } | null>(null);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; message: string } | null>(null);
@@ -76,6 +82,7 @@ export function ProductDetailsPage() {
   useEffect(() => {
     setQuantity(1);
     setActiveImage(0);
+    setFrameRatio(DEFAULT_FRAME_RATIO);
     setNotice(null);
   }, [productId]);
 
@@ -111,6 +118,11 @@ export function ProductDetailsPage() {
 
   const images = product.images.filter(Boolean);
   const currentImage = images[activeImage];
+  const fitFrame = (width: number, height: number) => {
+    // Only the main photo shapes the frame, so browsing the gallery never makes the page jump.
+    if (activeImage !== 0 || !width || !height) return;
+    setFrameRatio(Math.min(MAX_FRAME_RATIO, Math.max(MIN_FRAME_RATIO, width / height)));
+  };
   const showImage = (step: number) => setActiveImage((index) => (index + step + images.length) % images.length);
   const outOfStock = product.stockStatus === 'OUT_OF_STOCK' || product.availableQuantity < 1;
   const discount = discountPercentage(product.price, product.mrp);
@@ -181,10 +193,11 @@ export function ProductDetailsPage() {
               onMouseLeave={() => setZoom(null)}
               disabled={!currentImage}
               aria-label="Open product image viewer"
-              style={zoom ? { '--zoom-x': `${zoom.x}%`, '--zoom-y': `${zoom.y}%` } as CSSProperties : undefined}
+              style={{ '--frame-ratio': frameRatio, ...(zoom && { '--zoom-x': `${zoom.x}%`, '--zoom-y': `${zoom.y}%` }) } as CSSProperties}
             >
-              <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, image ${activeImage + 1} of ${images.length || 1}`} />
-              {currentImage && <span className="gallery-zoom"><Maximize2 /> <span>Hover to zoom, click to enlarge</span></span>}
+              {currentImage && <span className="gallery-backdrop" aria-hidden="true" style={{ backgroundImage: `url(${JSON.stringify(currentImage)})` }} />}
+              <ProductImage key={currentImage} src={currentImage} alt={`${product.name}, image ${activeImage + 1} of ${images.length || 1}`} onSize={fitFrame} />
+              {currentImage && <span className="gallery-zoom"><Maximize2 /> <span>Zoom</span></span>}
             </button>
             {images.length > 1 && (
               <>

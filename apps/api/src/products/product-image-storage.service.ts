@@ -28,12 +28,8 @@ export class ProductImageStorageService {
     try {
       const bytes = await sharp(file.buffer, { failOn: "error" })
         .rotate()
-        .resize({
-          width: 900,
-          height: 900,
-          fit: "cover",
-          position: "attention",
-        })
+        // Keep the whole photo: cropping here cut the tops off tall bottles for good.
+        .resize({ width: 1200, height: 1600, fit: "inside", withoutEnlargement: true })
         .webp({ quality: 75, effort: 4 })
         .toBuffer();
       return {

@@ -459,14 +459,13 @@ describe("platform security rules", () => {
     );
   });
 
-  it("normalizes vendor product photos to a fixed square WebP card ratio", async () => {
+  it.each([
+    ["tall bottle", 1500, 2000, 1200, 1600],
+    ["wide", 1600, 800, 1200, 600],
+    ["small square", 500, 500, 500, 500],
+  ])("keeps the whole %s product photo when optimizing it", async (_shape, width, height, outWidth, outHeight) => {
     const source = await sharp({
-      create: {
-        width: 1400,
-        height: 600,
-        channels: 3,
-        background: { r: 193, g: 117, b: 42 },
-      },
+      create: { width, height, channels: 3, background: "#6b7d3f" },
     })
       .png()
       .toBuffer();
@@ -478,13 +477,13 @@ describe("platform security rules", () => {
       buffer: source,
       size: source.length,
       mimetype: "image/png",
-      originalname: "wide-millet-mix.png",
+      originalname: "product.png",
     } as Express.Multer.File);
     const metadata = await sharp(optimized.bytes).metadata();
 
     expect(optimized.mimeType).toBe("image/webp");
-    expect(metadata.width).toBe(900);
-    expect(metadata.height).toBe(900);
+    expect(metadata.width).toBe(outWidth);
+    expect(metadata.height).toBe(outHeight);
   });
 
   it("makes deduplicated in-app notifications safe to repeat", async () => {
