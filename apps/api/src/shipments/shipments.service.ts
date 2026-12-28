@@ -24,6 +24,7 @@ import {
   type ShipmentCreateInput,
   ShiprocketShippingProvider,
   type ShippingProvider,
+  trialShippingRate,
   type ShippingRate,
   type ShippingRateInput,
 } from "./shipping-provider";
@@ -135,7 +136,7 @@ function parcelSize(items: ShippableOrder["items"]) {
 @Injectable()
 export class ShippingService {
   private readonly development: ShippingProvider;
-  private readonly shiprocket: ShippingProvider;
+  private readonly shiprocket: ShiprocketShippingProvider;
   private readonly production: boolean;
   private readonly configuredProvider: "DEVELOPMENT" | "SHIPROCKET";
   constructor(
@@ -160,6 +161,13 @@ export class ShippingService {
     );
   }
   async quote(input: ShippingRateInput): Promise<ShippingRate> {
+    if (
+      this.configuredProvider === "SHIPROCKET" &&
+      this.config.get<string>("STORE_TRIAL_DATA") === "true" &&
+      !(await this.shiprocket.isConfigured())
+    ) {
+      return trialShippingRate();
+    }
     return this.provider().quote(input);
   }
   async createShipment(input: ShipmentCreateInput) {

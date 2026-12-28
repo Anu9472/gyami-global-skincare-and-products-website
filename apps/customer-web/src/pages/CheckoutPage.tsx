@@ -187,25 +187,27 @@ export function CheckoutPage() {
     createOrder.isPending ||
     paymentAttempt.isPending ||
     refreshPayment.isPending;
-  const vendorGroups = summary?.vendors ?? cart.data?.groups ?? [];
+  const orderItems = (summary?.vendors ?? cart.data?.groups ?? []).flatMap(
+    (group) => group.items,
+  );
   return (
     <div className="page shell checkout-page">
-      <div className="checkout-steps" aria-label="Checkout progress">
-        <span className="complete">
-          <CheckCircle2 /> Cart
-        </span>
-        <ArrowRight />
-        <span className="active">Address & quote</span>
-        <ArrowRight />
-        <span>Payment</span>
-        <ArrowRight />
-        <span>Confirmation</span>
-      </div>
       <div className="page-heading">
         <div>
           <span className="eyebrow">Secure checkout</span>
           <h1>Review your delivery</h1>
           <p>Confirm your address, order and preferred payment method.</p>
+        </div>
+        <div className="checkout-steps" aria-label="Checkout progress">
+          <span className="complete">
+            <CheckCircle2 /> Cart
+          </span>
+          <ArrowRight />
+          <span className="active">Address & quote</span>
+          <ArrowRight />
+          <span>Payment</span>
+          <ArrowRight />
+          <span>Confirmation</span>
         </div>
       </div>
       <div className="checkout-layout">
@@ -268,16 +270,23 @@ export function CheckoutPage() {
                 <p>Review your selected products before placing the order.</p>
               </div>
             </div>
-            {vendorGroups.map((group) => (
-              <div className="checkout-vendor" key={group.vendor.id}>
+            {orderItems.map((item) => (
+              <div className="checkout-item" key={item.id}>
+                {item.product.images[0] ? (
+                  <img src={item.product.images[0]} alt="" loading="lazy" decoding="async" />
+                ) : (
+                  <span className="checkout-item-empty" aria-hidden="true" />
+                )}
                 <div>
-                  <strong>GYAMI products</strong>
-                  <span>
-                    {group.items.length} product
-                    {group.items.length === 1 ? "" : "s"}
-                  </span>
+                  <strong>{item.product.name}</strong>
+                  <span>Quantity {item.quantity}</span>
                 </div>
-                <span>{formatMoney(group.productSubtotal)}</span>
+                <strong>
+                  {formatMoney({
+                    ...item.currentUnitPrice,
+                    amount: item.currentUnitPrice.amount * item.quantity,
+                  })}
+                </strong>
               </div>
             ))}
           </div>
@@ -288,7 +297,7 @@ export function CheckoutPage() {
                 <div>
                   <h2>Payment method</h2>
                   <p>
-                    The backend quote is valid until{" "}
+                    This price is held for you until{" "}
                     {new Date(summary.expiresAt).toLocaleTimeString([], {
                       hour: "2-digit",
                       minute: "2-digit",
@@ -313,7 +322,7 @@ export function CheckoutPage() {
                 <span>
                   <strong>Cash on delivery</strong>
                   <small>
-                    Tracked separately; never shown as prepaid success.
+                    Pay in cash when your order arrives.
                   </small>
                 </span>
               </label>
@@ -335,8 +344,8 @@ export function CheckoutPage() {
                   <strong>Razorpay · UPI / card / net banking</strong>
                   <small>
                     {runtimeConfig.isMock
-                      ? "Available when the backend payment APIs are connected."
-                      : "Payment success is accepted only after backend verification."}
+                      ? "Online payment is not available yet."
+                      : "Pay securely online. Your payment is verified before we confirm."}
                   </small>
                 </span>
               </label>

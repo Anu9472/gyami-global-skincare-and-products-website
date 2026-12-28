@@ -48,6 +48,8 @@ services:
       - key: STORE_STARTER_CATALOGUE
         value: "true"
       # Pretend orders, payments, refunds and returns for the client's trial.
+      # It also lets checkout use a trial pickup pincode and a flat Rs 49 delivery
+      # charge until Shiprocket is connected.
       # Change to "false" before launch: the next deploy then removes them all.
       - key: STORE_TRIAL_DATA
         value: "true"
@@ -56,8 +58,14 @@ services:
       # STORE_BUSINESS_MOBILE, STORE_GSTIN.
       - key: STORE_BUSINESS_NAME
         value: GYAMI Global
+      # The real pincode Shiprocket collects from. Set it in the Render dashboard;
+      # it replaces the trial pincode below.
       - key: STORE_PICKUP_PINCODE
         sync: false
+      # Dummy pincode (Buldhana), used only while STORE_TRIAL_DATA is "true" and
+      # STORE_PICKUP_PINCODE is empty, so checkout can be shown to the client.
+      - key: STORE_TRIAL_PICKUP_PINCODE
+        value: "443001"
       - key: PRIVATE_UPLOAD_DIR
         value: /opt/render/project/src/apps/api/private-uploads
       # Private photos are kept in Postgres, so no storage account is needed. To

@@ -72,6 +72,17 @@ contact Shiprocket or Razorpay and do not change stock, but they do count in the
 dashboard, reports and exports. **Before launch, set it to `"false"`**: the next
 deploy removes all of them and leaves real orders alone.
 
+The same switch lets the checkout be shown before Shiprocket is connected:
+
+- `STORE_TRIAL_PICKUP_PINCODE` in `render.yaml` holds a **dummy** pickup pincode
+  (`443001`). It is used only while `STORE_PICKUP_PINCODE` is empty.
+- Delivery costs a flat ₹49 while the Shiprocket login is missing.
+
+Orders placed this way are ordinary orders with real stock, not `TRIAL-` ones,
+and removing the trial data does not remove them. To go live, set the warehouse
+pincode as `STORE_PICKUP_PINCODE` in Render, add the Shiprocket login, then set
+`STORE_TRIAL_DATA` to `"false"`.
+
 ## 3. Provider keys (Admin → System status → System configuration)
 
 These are saved encrypted in the database from the admin panel after the first
