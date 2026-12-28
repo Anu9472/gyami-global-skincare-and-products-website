@@ -66,6 +66,9 @@ export interface ShippingProvider {
   requestPickup(providerShipmentId: string): Promise<void>;
 }
 
+/** The standard delivery charge in the shop's shipping policy. */
+const TRIAL_SHIPPING_MINOR = 4900;
+
 const SHIPROCKET_API = "https://apiv2.shiprocket.in/v1/external";
 const DEFAULT_PARCEL_CM = { length: 10, breadth: 10, height: 5 };
 
@@ -116,6 +119,21 @@ export class DevelopmentShippingProvider implements ShippingProvider {
   requestPickup(): Promise<void> {
     return Promise.resolve();
   }
+}
+
+/**
+ * A fixed delivery charge, so checkout can be shown to the client before the
+ * Shiprocket account exists. It only quotes: it never books a courier.
+ */
+export function trialShippingRate(): ShippingRate {
+  return {
+    amountMinor: TRIAL_SHIPPING_MINOR,
+    currency: "INR",
+    provider: "TRIAL",
+    serviceCode: "TRIAL_STANDARD",
+    estimatedDays: 5,
+    development: true,
+  };
 }
 
 export class ShiprocketShippingProvider implements ShippingProvider {
@@ -219,6 +237,13 @@ export class ShiprocketShippingProvider implements ShippingProvider {
     this.credentialFingerprint = fingerprint;
     this.tokenExpiresAt = Date.now() + ShiprocketShippingProvider.TOKEN_CACHE_MS;
     return this.token;
+  }
+  async isConfigured(): Promise<boolean> {
+    const credentials = await Promise.all([
+      this.settings.get("SHIPROCKET_EMAIL"),
+      this.settings.get("SHIPROCKET_PASSWORD"),
+    ]);
+    return credentials.every(Boolean);
   }
   async quote(input: ShippingRateInput): Promise<ShippingRate> {
     const query = new URLSearchParams({
