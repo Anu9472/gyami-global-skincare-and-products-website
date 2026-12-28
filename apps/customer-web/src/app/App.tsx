@@ -5,6 +5,8 @@ import { CustomerLayout } from '../components/layout/CustomerLayout';
 import { HomePage } from '../pages/HomePage';
 import { AppErrorBoundary } from './AppErrorBoundary';
 import { lazyWithReload as lazy } from './chunkRecovery';
+// Not lazy: a loading flash between placing the order and "Order placed" would spoil the moment.
+import { OrderConfirmationPage } from '../pages/OrderConfirmationPage';
 import { SlowLoading } from './SlowLoading';
 import { Providers } from './Providers';
 
@@ -20,7 +22,6 @@ const ProductDetailsPage = lazy(() => import('../pages/ProductDetailsPage').then
 const ProductsPage = lazy(() => import('../pages/ProductsPage').then((module) => ({ default: module.ProductsPage })));
 const VerifyMobilePage = lazy(() => import('../pages/VerifyMobilePage').then((module) => ({ default: module.VerifyMobilePage })));
 const CheckoutPage = lazy(() => import('../pages/CheckoutPage').then((module) => ({ default: module.CheckoutPage })));
-const OrderConfirmationPage = lazy(() => import('../pages/OrderConfirmationPage').then((module) => ({ default: module.OrderConfirmationPage })));
 const OrderDetailsPage = lazy(() => import('../pages/OrderDetailsPage').then((module) => ({ default: module.OrderDetailsPage })));
 const OrdersPage = lazy(() => import('../pages/OrdersPage').then((module) => ({ default: module.OrdersPage })));
 const TrackingPage = lazy(() => import('../pages/TrackingPage').then((module) => ({ default: module.TrackingPage })));
