@@ -95,7 +95,7 @@ export const datasets: Dataset[] = [
   {
     key: "refunds", title: "Refunds", description: "Refund method, amount, reason and status.",
     path: "/admin/refunds", paged: false, dateField: ["createdAt"],
-    columns: [col("Method", "method"), col("Amount (INR)", "amount"), col("Reason", "reason"), col("Status", "status"), col("Created", "createdAt")],
+    columns: [col("Order", "masterOrder.orderNumber"), col("Method", "method"), col("Amount (INR)", "amount"), col("Reason", "reason"), col("Status", "status"), col("Created", "createdAt")],
   },
   {
     key: "returns", title: "Returns", description: "Return reason, resolution and status.",

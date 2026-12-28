@@ -60,3 +60,10 @@ it("shows the order number of every payment", async () => {
   }));
   expect(await screen.findByText("GG-1002")).toBeInTheDocument();
 });
+
+it("shows the order number of every refund", async () => {
+  open("/refunds", () => [
+    { id: "ref", masterOrder: { orderNumber: "GG-1003" }, method: "RAZORPAY", amount: "199", reason: "Leaked", status: "PENDING", createdAt: "2026-12-27T10:00:00.000Z" },
+  ]);
+  expect(await screen.findByText("GG-1003")).toBeInTheDocument();
+});

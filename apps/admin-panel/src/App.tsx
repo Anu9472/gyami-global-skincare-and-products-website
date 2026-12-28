@@ -1147,6 +1147,7 @@ function Refunds() {
       <Async query={q} empty={!q.data?.length}>
         <Table
           columns={[
+            "Order",
             "Method",
             "Amount",
             "Reason",
@@ -1156,6 +1157,7 @@ function Refunds() {
           ]}
           rows={
             q.data?.map((r) => [
+              (r.masterOrder as { orderNumber?: string } | undefined)?.orderNumber ?? "—",
               String(r.method),
               money(r.amount),
               String(r.reason),
