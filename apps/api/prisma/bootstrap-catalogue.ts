@@ -9,7 +9,8 @@ import sharp from "sharp";
 // websites switch from demo to live.
 //
 // - Runs only when STORE_STARTER_CATALOGUE=true and there are no products yet.
-//   It never edits a product, so admin changes are safe on later deploys.
+//   On later deploys it only swaps the first starter gallery for the current
+//   one (see refreshFirstGallery), so admin changes are safe.
 // - Every product starts with zero stock. Nobody can buy one until an
 //   administrator has checked its details and entered the real stock.
 
@@ -151,9 +152,56 @@ async function photo(file: string) {
   return { id, bytes, url: `/api/v1/product-images/${id}-${digest}.webp` };
 }
 
+// Photo digests (the end of each image URL) of the first starter gallery.
+const FIRST_GALLERY: Record<string, string[]> = {
+  "vitamin-c-facewash": ["e968aedc79435ed8", "ba0ff84f0af303e1", "f764c29e1f19f845", "636a123241436a92", "f1985fb2acdfe2bb"],
+  "charcoal-facewash": ["76f84a1cb670c9e3", "1946488edceabc27", "aaa06f70f3a78b4c", "39becbdb07321c5e", "dca9873c1a5f6bc0"],
+  "haldi-chandan-facewash": ["ed75d4b8d9c3b8ee", "f143d8d819b19e26", "842ec878ced72759", "79dde348b256c04c", "f7173cfa8c83b6d9"],
+  "gold-kesar-facewash": ["2304818a7be2d19b", "dc8c1fb0eb446b3c", "b275acec1a5e1138", "6e9255e2a47237a7", "c580639df150040c"],
+  "facewash-trio-combo": ["e6cb6994e2fed42f", "2690accbfd7652c2", "ed0860aedace1c3a", "56a2bcf27e40f5c9"],
+  "detergent-liquid": ["6b133cf0ce5106df", "da989805c05fae48", "60a4fc0105d4621c"],
+};
+
+/**
+ * Stores created with the first starter gallery get the current one, once.
+ * A product whose photos were added, removed or reordered since is left alone,
+ * and the main photo is kept because carts and orders can point at it.
+ */
+async function refreshFirstGallery() {
+  for (const { slug, name, photos } of products) {
+    const product = await prisma.product.findUnique({
+      where: { slug },
+      select: {
+        id: true,
+        images: { select: { id: true, url: true }, orderBy: { sortOrder: "asc" } },
+      },
+    });
+    const digests = product?.images.map(({ url }) => url.slice(-21, -5));
+    if (!product || digests?.join() !== FIRST_GALLERY[slug]?.join()) continue;
+    const added = await Promise.all(photos.slice(1).map(photo));
+    await prisma.$transaction([
+      prisma.productImage.deleteMany({
+        where: { id: { in: product.images.slice(1).map(({ id }) => id) } },
+      }),
+      prisma.productImage.createMany({
+        data: added.map(({ id, bytes, url }, index) => ({
+          id,
+          productId: product.id,
+          url,
+          altText: name,
+          imageData: bytes,
+          mimeType: "image/webp",
+          sortOrder: index + 1,
+        })),
+      }),
+    ]);
+    console.log(`Updated the gallery photos of ${name}.`);
+  }
+}
+
 async function bootstrapCatalogue() {
   if (process.env.STORE_STARTER_CATALOGUE !== "true") return;
-  if ((await prisma.product.count()) > 0) return;
+  if ((await prisma.product.count()) > 0) return refreshFirstGallery();
 
   // Same choice as ProductsService.storeVendorId.
   const configuredVendorId = process.env.STORE_VENDOR_ID?.trim();
