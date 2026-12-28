@@ -97,8 +97,8 @@ const refunds: Row[] = [
   { id: "test-ref-2", masterOrder: { orderNumber: "TEST-ORD-1002" }, method: "BANK_TRANSFER", amount: "277", reason: "TEST: cancelled COD order", status: "COMPLETED", createdAt: day(18) },
 ];
 const returns: Row[] = [
-  { id: "test-ret-1", reason: "TEST: packaging was damaged", resolution: "REFUND", status: "PICKUP_SCHEDULED", requestedAt: day(6) },
-  { id: "test-ret-2", reason: "TEST: wrong item received", resolution: "REPLACEMENT", status: "REQUESTED", requestedAt: day(1) },
+  { id: "test-ret-1", orderItem: { productName: "Charcoal Facewash", vendorOrder: { vendorOrderNumber: "TEST-ORD-1003-A" } }, reason: "TEST: packaging was damaged", resolution: "REFUND", status: "PICKUP_SCHEDULED", requestedAt: day(6) },
+  { id: "test-ret-2", orderItem: { productName: "Vitamin C Facewash", vendorOrder: { vendorOrderNumber: "TEST-ORD-1001-A" } }, reason: "TEST: wrong item received", resolution: "REPLACEMENT", status: "REQUESTED", requestedAt: day(1) },
 ];
 const replacements: Row[] = [
   { id: "test-rep-1", reason: "TEST: wrong item received", status: "REQUESTED", trackingReference: "—", createdAt: day(1) },

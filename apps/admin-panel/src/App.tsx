@@ -906,6 +906,13 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
     </>
   );
 }
+/** The steps the API accepts next for each return status. */
+const NEXT_RETURN_STEPS: Record<string, string[] | undefined> = {
+  REQUESTED: ["APPROVED", "REJECTED"],
+  APPROVED: ["PICKUP_SCHEDULED"],
+  PICKUP_SCHEDULED: ["RECEIVED"],
+  RECEIVED: ["RESOLVED"],
+};
 function Returns() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -925,33 +932,38 @@ function Returns() {
       />
       <Async query={q} empty={!q.data?.length}>
         <Table
-          columns={["Reason", "Resolution", "Status", "Requested", "Action"]}
+          columns={["Order", "Product", "Reason", "Resolution", "Status", "Requested", "Action"]}
           rows={
-            q.data?.map((r) => [
+            q.data?.map((r) => {
+              const item = r.orderItem as { productName?: string; vendorOrder?: { vendorOrderNumber?: string } } | undefined;
+              const steps = NEXT_RETURN_STEPS[String(r.status)];
+              return [
+              item?.vendorOrder?.vendorOrderNumber ?? "—",
+              item?.productName ?? "—",
               String(r.reason),
               String(r.resolution),
               <Status value={String(r.status)} />,
               formatCell("date", r.requestedAt),
-              <select
-                value=""
-                onChange={(e) =>
-                  action.mutate({ id: String(r.id), status: e.target.value })
-                }
-              >
-                <option value="">Update…</option>
-                {[
-                  "APPROVED",
-                  "REJECTED",
-                  "PICKUP_SCHEDULED",
-                  "RECEIVED",
-                  "RESOLVED",
-                ].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>,
-            ]) ?? []
+              steps ? (
+                <select
+                  aria-label="Update return status"
+                  value=""
+                  disabled={action.isPending}
+                  onChange={(e) =>
+                    action.mutate({ id: String(r.id), status: e.target.value })
+                  }
+                >
+                  <option value="">Update…</option>
+                  {steps.map((s) => (
+                    <option key={s} value={s}>{s.replaceAll("_", " ")}</option>
+                  ))}
+                </select>
+              ) : "Finished",
+              ];
+            }) ?? []
           }
         />
+        {action.error && <p className="form-error">{action.error.message}</p>}
       </Async>
     </>
   );

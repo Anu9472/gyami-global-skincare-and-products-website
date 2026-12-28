@@ -67,3 +67,14 @@ it("shows the order number of every refund", async () => {
   ]);
   expect(await screen.findByText("GG-1003")).toBeInTheDocument();
 });
+
+it("offers only the next steps of a return, and shows why one failed", async () => {
+  open("/returns", () => [
+    { id: "ret", orderItem: { productName: "Charcoal Facewash", vendorOrder: { vendorOrderNumber: "GG-1004-A" } }, reason: "Leaked", resolution: "REFUND", status: "REQUESTED", requestedAt: "2026-12-27T10:00:00.000Z" },
+  ]);
+  vi.spyOn(api, "post").mockRejectedValue(new Error("No refundable payment was found"));
+  expect(await screen.findByText("GG-1004-A")).toBeInTheDocument();
+  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Update…", "APPROVED", "REJECTED"]);
+  fireEvent.change(screen.getByLabelText("Update return status"), { target: { value: "APPROVED" } });
+  expect(await screen.findByText("No refundable payment was found")).toBeInTheDocument();
+});
