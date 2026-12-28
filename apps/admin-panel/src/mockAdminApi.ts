@@ -93,8 +93,8 @@ const shipments: Row[] = [
   { id: "test-ship-1001", provider: "TEST Courier", awb: "TESTAWB1001", status: "DELIVERED", estimatedDelivery: day(29), createdAt: day(31) },
 ];
 const refunds: Row[] = [
-  { id: "test-ref-1", method: "ORIGINAL_PAYMENT", amount: "199", reason: "TEST: damaged packaging", status: "PENDING", createdAt: day(6) },
-  { id: "test-ref-2", method: "BANK_TRANSFER", amount: "277", reason: "TEST: cancelled COD order", status: "COMPLETED", createdAt: day(18) },
+  { id: "test-ref-1", masterOrder: { orderNumber: "TEST-ORD-1003" }, method: "ORIGINAL_PAYMENT", amount: "199", reason: "TEST: damaged packaging", status: "PENDING", createdAt: day(6) },
+  { id: "test-ref-2", masterOrder: { orderNumber: "TEST-ORD-1002" }, method: "BANK_TRANSFER", amount: "277", reason: "TEST: cancelled COD order", status: "COMPLETED", createdAt: day(18) },
 ];
 const returns: Row[] = [
   { id: "test-ret-1", reason: "TEST: packaging was damaged", resolution: "REFUND", status: "PICKUP_SCHEDULED", requestedAt: day(6) },
