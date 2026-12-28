@@ -6,6 +6,7 @@ import './styles/global.css';
 import './styles/mobile-product-hero.css';
 import './styles/mobile-reference.css';
 import './styles/customer-pages.css';
+import './styles/order-confirmation.css';
 
 installChunkRecovery();
 

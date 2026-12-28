@@ -148,20 +148,6 @@
 .tracking-card > header { align-items: flex-start; }
 .tracking-card h2 { font-size: 1.08rem; letter-spacing: -.01em; }
 
-/* Order confirmation */
-.confirmation-card { border-radius: 16px; box-shadow: 0 14px 40px rgba(46, 0, 53, .09); }
-.confirmation-success { padding: 26px 24px 24px; }
-.confirmation-check { width: 48px; height: 48px; margin-bottom: 12px; }
-.confirmation-check svg { width: 24px; height: 24px; }
-.confirmation-success h1 { margin: 2px 0 8px; font-size: clamp(1.5rem, 2.6vw, 2.05rem); font-weight: 600; letter-spacing: -.012em; line-height: 1.2; }
-.confirmation-message { margin-top: 8px; font-size: .88rem; }
-.confirmation-summary > div { padding: 13px 18px; }
-.confirmation-delivery { margin-top: 14px; padding: 14px 18px; border-radius: 14px; }
-.confirmation-orders { margin-top: 20px; }
-.confirmation-section-heading { margin-bottom: 10px; }
-.confirmation-section-heading h2 { margin: 0; font-size: 1.25rem; font-weight: 600; letter-spacing: -.01em; }
-.confirmation-orders article { padding: 14px 18px; border-radius: 14px; }
-.confirmation-actions { margin-top: 18px; }
 
 /* Shipping policy, not found, sign-in */
 .policy-page .policy-hero h1 { font-size: clamp(1.7rem, 2.8vw, 2.4rem); }
@@ -201,6 +187,5 @@
   .card-title { grid-template-columns: auto minmax(0, 1fr) auto; }
   .card-title > a { grid-column: 3; }
   .checkout-summary::before { margin: -15px -14px 12px; padding: 8px 14px; }
-  .confirmation-success { padding: 22px 16px 20px; }
   .auth-story { min-height: 0; padding: 74px 24px 28px; }
 }

@@ -1,0 +1,156 @@
+/* Order confirmation: the "Order placed" splash and the page it opens onto. */
+
+/* Tick, shared by the splash and the page header */
+.order-tick { display: grid; width: 48px; height: 48px; place-items: center; border: 1px solid #f3d68e; border-radius: 50%; background: linear-gradient(145deg, #f8dfa0, #d7a73e); box-shadow: 0 10px 26px rgba(0, 0, 0, .28), 0 0 0 6px rgba(255, 255, 255, .06); }
+.order-tick svg { width: 60%; fill: none; stroke: #3b0442; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.order-tick path { stroke-dasharray: 1; animation: order-tick-draw .4s .3s cubic-bezier(.6, 0, .3, 1) both; }
+
+/* Splash */
+.order-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 26px;
+  overflow: hidden;
+  color: #fff7e8;
+  background: radial-gradient(circle at 50% 38%, rgba(229, 187, 94, .2), transparent 46%), linear-gradient(135deg, #27002d, #510b5a 58%, #2d0233);
+  clip-path: inset(0 round 0);
+  cursor: pointer;
+  animation: order-fade .18s ease-out both;
+}
+.order-splash__stage { position: relative; display: grid; place-items: center; }
+.order-splash__tick { position: relative; z-index: 1; }
+.order-splash__tick .order-tick { width: 92px; height: 92px; animation: order-tick-pop .55s .08s cubic-bezier(.2, 1.5, .4, 1) both; }
+.order-splash__tick .order-tick path { animation-delay: .38s; }
+.order-splash__burst { position: absolute; inset: 0; display: grid; place-items: center; }
+.order-splash__burst > * { grid-area: 1 / 1; }
+.order-splash__burst span { width: 92px; height: 92px; border: 2px solid #e9c66f; border-radius: 50%; opacity: 0; animation: order-ring .9s .42s ease-out; }
+.order-splash__burst span + span { animation-delay: .58s; }
+.order-splash__burst i, .petal-fall i { width: var(--size); height: calc(var(--size) * 1.7); border-radius: 100% 0; }
+.order-splash__burst i { animation: order-petal-burst 1.25s calc(.42s + var(--delay)) cubic-bezier(.12, .7, .3, 1) both; }
+.order-splash__copy { display: grid; justify-items: center; gap: 4px; padding-inline: 20px; text-align: center; animation: order-rise .45s .55s ease-out both; }
+.order-splash__copy strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; letter-spacing: -.012em; }
+.order-splash__copy span { color: rgba(255, 247, 235, .78); font-size: .92rem; }
+
+/* The splash closes down onto the page header while its tick flies to the header's tick. */
+.order-splash.is-leaving { clip-path: var(--clip, inset(0 round 0)); pointer-events: none; transition: clip-path .46s cubic-bezier(.65, 0, .2, 1); animation: order-fade-out .12s .44s linear both; }
+.is-leaving .order-splash__tick { transform: translate(var(--tick-x, 0), var(--tick-y, 0)) scale(var(--tick-scale, 1)); transition: transform .46s cubic-bezier(.65, 0, .2, 1); }
+.is-leaving .order-splash__copy, .is-leaving .order-splash__burst { animation: order-fade-out .14s linear both; }
+
+/* Page */
+.confirmation-page { max-width: 1000px; }
+.confirmation-panel, .confirmation-card { border: 1px solid rgba(111, 49, 111, .15); border-radius: 14px; background: #fff; box-shadow: 0 8px 26px rgba(58, 4, 66, .05); }
+.confirmation-card { overflow: hidden; border-color: rgba(215, 174, 83, .35); border-radius: 16px; }
+.confirmation-success { position: relative; display: grid; justify-items: center; overflow: hidden; padding: 24px 24px 22px; color: #fff7e8; text-align: center; background: radial-gradient(circle at 50% -20%, rgba(229, 187, 94, .24), transparent 48%), linear-gradient(135deg, #27002d, #510b5a 58%, #2d0233); }
+.confirmation-success h1 { margin: 14px 0 6px; color: #fff9ef; font-family: 'Playfair Display', Georgia, serif; font-size: clamp(1.4rem, 2.6vw, 1.9rem); font-weight: 600; letter-spacing: -.012em; line-height: 1.2; }
+.confirmation-reference { display: flex; align-items: flex-start; gap: 7px; margin: 0; color: #f4d98f; font-size: .88rem; line-height: 1.4; }
+.confirmation-reference span { min-width: 0; overflow-wrap: anywhere; }
+.confirmation-reference svg { width: 17px; height: 17px; flex: 0 0 auto; margin-top: 1px; }
+.confirmation-message { margin: 6px 0 0; color: rgba(255, 247, 235, .8); font-size: .86rem; }
+.confirmation-page dl { margin: 0; }
+.confirmation-page dd { margin: 0; font-weight: 700; }
+.confirmation-summary { display: grid; grid-template-columns: repeat(3, 1fr); }
+.confirmation-summary > div { display: grid; justify-items: center; align-content: start; gap: 3px; padding: 12px 16px; }
+.confirmation-summary > div + div { border-left: 1px solid var(--line); }
+.confirmation-summary dt { color: var(--muted); font-size: .78rem; }
+.confirmation-summary dd { font-size: .95rem; }
+
+.confirmation-page h2 { margin: 0; color: #35003d; font-size: 1rem; font-weight: 700; letter-spacing: 0; }
+.confirmation-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; }
+.confirmation-heading a, .confirmation-estimate a { color: var(--green-800); font-size: .82rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+
+.confirmation-progress { margin-top: 14px; padding: 14px 18px 16px; }
+.confirmation-progress ol { display: grid; grid-template-columns: repeat(4, 1fr); margin: 14px 0 0; padding: 0; list-style: none; }
+.confirmation-progress li { position: relative; display: grid; justify-items: center; gap: 6px; color: var(--muted); font-size: .8rem; text-align: center; }
+.confirmation-progress li > span { position: relative; z-index: 1; display: grid; width: 24px; height: 24px; place-items: center; border: 2px solid #dccfdd; border-radius: 50%; background: #fff; }
+.confirmation-progress li svg { width: 13px; height: 13px; stroke-width: 3.5; }
+.confirmation-progress li + li::before, .confirmation-progress li + li::after { content: ''; position: absolute; top: 11px; right: 50%; width: 100%; height: 2px; background: #e9dfea; }
+.confirmation-progress li + li::after { background: linear-gradient(90deg, #5f176d, #d7a73e); transform: scaleX(0); transform-origin: left; }
+.confirmation-progress .is-done { color: var(--ink); font-weight: 700; }
+.confirmation-progress .is-done > span { color: #fff; border-color: #5f176d; background: #5f176d; }
+.confirmation-progress .is-next > span { border-color: #d7a73e; }
+.confirmation-progress li.is-done + li.is-done::after { transform: scaleX(1); }
+.confirmation-progress li.is-next::after { transform: scaleX(.5); }
+
+.confirmation-columns { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); align-items: start; gap: 16px; margin-top: 18px; }
+.confirmation-shipments { display: grid; gap: 10px; }
+.confirmation-shipments article > * { padding: 11px 16px; }
+.confirmation-shipments article > * + * { border-top: 1px solid var(--line); }
+.confirmation-shipments header, .confirmation-shipments footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.confirmation-shipments small { color: var(--muted); font-size: .78rem; overflow-wrap: anywhere; }
+.confirmation-shipments header .status-badge { flex: 0 0 auto; }
+.confirmation-shipments footer { font-size: .86rem; }
+.confirmation-shipments ul { display: grid; gap: 12px; margin: 0; list-style: none; }
+.confirmation-shipments li { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; align-items: center; gap: 12px; font-size: .9rem; }
+.confirmation-shipments li img, .confirmation-shipments li .line-image-empty { width: 60px; height: 60px; border-radius: 10px; object-fit: cover; background: var(--green-100); }
+.confirmation-shipments li div { display: grid; gap: 2px; }
+.confirmation-shipments li a { color: var(--ink); font-weight: 700; }
+.confirmation-shipments li a:hover { color: var(--green-800); }
+.confirmation-estimate { display: flex; align-items: center; gap: 9px; margin: 0; color: #4b2a52; font-size: .84rem; line-height: 1.45; background: #fcf7fb; }
+.confirmation-estimate svg { width: 18px; flex: 0 0 auto; color: #a06d1c; }
+
+.confirmation-columns > aside { display: grid; gap: 12px; }
+.confirmation-delivery, .confirmation-bill { padding: 14px 16px; }
+.confirmation-delivery h2 { display: flex; align-items: center; gap: 7px; margin-bottom: 7px; }
+.confirmation-delivery h2 svg { width: 18px; height: 18px; color: var(--green-800); }
+.confirmation-delivery p { margin: 2px 0 0; color: var(--muted); font-size: .85rem; line-height: 1.5; overflow-wrap: anywhere; }
+.confirmation-bill dl { display: grid; gap: 7px; margin-top: 9px; font-size: .87rem; }
+.confirmation-bill dl > div { display: flex; justify-content: space-between; gap: 12px; }
+.confirmation-bill dl > div:last-child { padding-top: 8px; border-top: 1px dashed #dccfc0; font-size: .95rem; font-weight: 700; }
+.confirmation-actions { display: grid; gap: 9px; }
+
+/* Reveal: each block rises in turn, held back while the splash is up. */
+.confirmation-summary, .confirmation-progress, .confirmation-shipments, .confirmation-delivery, .confirmation-bill, .confirmation-actions { animation: order-rise .5s calc(.12s + var(--turn-in, 0) * 80ms) cubic-bezier(.2, .7, .3, 1) both; }
+.confirmation-progress { --turn-in: 1; }
+.confirmation-shipments { --turn-in: 2; }
+.confirmation-delivery { --turn-in: 3; }
+.confirmation-bill { --turn-in: 4; }
+.confirmation-actions { --turn-in: 5; }
+.confirmation-progress li + li::after { transition: none; animation: order-line .7s .7s ease-out backwards; }
+.confirmation-page.is-waiting *, .confirmation-page.is-waiting *::after { animation-play-state: paused; }
+/* After the splash the header tick is already drawn. */
+.confirmation-page.is-fresh .order-tick path { animation: none; }
+
+.petal-fall { position: absolute; inset: 0; pointer-events: none; }
+.petal-fall i { position: absolute; top: -20px; opacity: 0; animation: order-petal-fall 2.6s calc(.4s + var(--delay)) ease-in both; }
+.confirmation-success > :not(.petal-fall) { position: relative; }
+
+@keyframes order-fade { from { opacity: 0; } }
+@keyframes order-fade-out { to { opacity: 0; } }
+@keyframes order-rise { from { opacity: 0; transform: translateY(14px); } }
+@keyframes order-line { from { transform: scaleX(0); } }
+@keyframes order-tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes order-tick-pop { from { opacity: 0; transform: scale(.3); } }
+@keyframes order-ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.7); } }
+@keyframes order-petal-burst {
+  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
+  12% { opacity: 1; }
+  65% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 46px)) rotate(var(--turn)); }
+}
+@keyframes order-petal-fall {
+  0% { opacity: 0; transform: translate(0, 0); }
+  15%, 65% { opacity: .85; }
+  100% { opacity: 0; transform: translate(var(--drift), 250px) rotate(var(--turn)); }
+}
+
+@media (max-width: 760px) {
+  .confirmation-columns { grid-template-columns: minmax(0, 1fr); gap: 12px; margin-top: 14px; }
+}
+
+@media (max-width: 640px) {
+  .confirmation-success { padding: 20px 16px 18px; }
+  .confirmation-reference { font-size: .8rem; }
+  .confirmation-summary { grid-template-columns: 1fr; padding: 4px 16px; }
+  .confirmation-summary > div { display: flex; align-items: center; justify-content: space-between; padding: 8px 0; }
+  .confirmation-summary > div + div { border-top: 1px solid var(--line); border-left: 0; }
+  .confirmation-progress { padding-inline: 12px; }
+  .confirmation-progress li { font-size: .74rem; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .confirmation-page *, .confirmation-page *::after { animation: none !important; }
+}
