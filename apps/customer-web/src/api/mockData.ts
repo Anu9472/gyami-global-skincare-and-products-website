@@ -58,14 +58,14 @@ export const mockProducts: Product[] = [
   {
     id: 'prod-facewash-trio-combo', slug: 'facewash-trio-combo', name: 'GYAMI Facewash Trio Combo',
     categoryId: 'cat-skincare', categoryName: 'Skincare', productType: 'VALUE_ADDED', vendor: gyamiGlobal,
-    ...launchDetails, price: money(549), mrp: money(747), weight: '3 × 100 ml', images: ['/media/gyami-facewash-trio-combo-premium.png', '/media/gallery/trio/2.webp', '/media/gallery/trio/3.webp', '/media/gallery/trio/4.webp'],
+    ...launchDetails, price: money(549), mrp: money(747), weight: '3 × 100 ml', images: ['/media/gyami-facewash-trio-combo-premium.png', '/media/gallery/trio/2.webp', '/media/gallery/trio/3.webp', '/media/gallery/trio/4.webp', '/media/gallery/trio/5.webp'],
     description: 'The complete GYAMI cleansing ritual: Vitamin C, Charcoal and Haldi Chandan facewash together in one launch collection.',
     ingredients: [], specifications: { 'Collection': 'Daily Routine Skincare', 'Contents': '3 facewashes × 100 ml', 'Offer': 'Launch combo' },
   },
   {
     id: 'prod-detergent-liquid', slug: 'detergent-liquid', name: 'Detergent Liquid',
     categoryId: 'cat-home-care', categoryName: 'Home Care', productType: 'VALUE_ADDED', vendor: gyamiGlobal,
-    ...launchDetails, price: money(299), mrp: money(399), weight: '1 L', images: ['/media/gyami-detergent-liquid-premium.png', '/media/gallery/detergent/2.webp', '/media/gallery/detergent/3.webp'],
+    ...launchDetails, price: money(299), mrp: money(399), weight: '1 L', images: ['/media/gyami-detergent-liquid-premium.png', '/media/gallery/detergent/2.webp', '/media/gallery/detergent/3.webp', '/media/gallery/detergent/4.webp', '/media/gallery/detergent/5.webp'],
     description: 'A liquid detergent for everyday fabric care, carrying the same polished GYAMI Global presentation into the home.',
     ingredients: [], specifications: { 'Collection': 'Premium Home Care', 'Net volume': '1 litre', 'Offer': 'Launch offer' },
   },
