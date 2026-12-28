@@ -39,9 +39,13 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { api, assetUrl, isDemoMode, money, type Page, wakeServer } from "./api";
+import { api, assetUrl, isDemoMode, money, wakeServer } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
-import { Async, Head, Pager, Status } from "./components";
+import { Async, Head, Status } from "./components";
+import { read } from "./exportData";
+import { categoryFilter, complaintFilter, orderFilter, productFilter, refundFilter, resourceFilters, returnFilter, reviewFilter } from "./filterConfigs";
+import { loadRecent, useListFilter } from "./listFilter";
+import { FilteredList } from "./ListFilterBar";
 import { HomeHeroSlides } from "./HomeHeroSlides";
 import { ProductEditor, type EditableProduct } from "./ProductEditor";
 import { FulfilmentActions } from "./FulfilmentActions";
@@ -347,14 +351,13 @@ interface Product extends EditableProduct {
   vendor: { businessName: string; status: string };
 }
 function Products() {
-  const [page, setPage] = useState(1);
   const [editing, setEditing] = useState<Product | null | undefined>(undefined);
   const qc = useQueryClient();
   const q = useQuery({
-    queryKey: ["admin-products", page],
-    queryFn: () =>
-      api.get<Page<Product>>(`/admin/products?page=${page}&limit=20`),
+    queryKey: ["admin-products"],
+    queryFn: () => loadRecent<Product>("/admin/products"),
   });
+  const list = useListFilter(q.data?.rows, productFilter, q.data?.total);
   const action = useMutation({
     mutationFn: ({
       id,
@@ -378,9 +381,9 @@ function Products() {
         subtitle="Add, edit and publish the products shown on your storefront."
         action={<button className="primary" onClick={() => setEditing(null)}><Plus aria-hidden="true" /> Add product</button>}
       />
-      <Async query={q} empty={!q.data?.data.length}>
+      <FilteredList list={list} query={q}>
         <div className="products">
-          {q.data?.data.map((p) => (
+          {list.rows.map((p) => (
             <article className="card" key={p.id}>
               {p.images[0]?.url ? (
                 <img src={assetUrl(p.images[0].url)} alt={p.name} />
@@ -416,15 +419,8 @@ function Products() {
             </article>
           ))}
         </div>
-        {q.data && (
-          <Pager
-            page={page}
-            total={q.data.meta.totalPages}
-            onChange={setPage}
-          />
-        )}
         {action.error && <p className="form-error">{action.error.message}</p>}
-      </Async>
+      </FilteredList>
       {editing !== undefined && <ProductEditor product={editing} onClose={() => setEditing(undefined)} />}
     </>
   );
@@ -453,6 +449,7 @@ function Categories() {
     queryKey: ["admin-categories"],
     queryFn: () => api.get<Category[]>("/admin/categories"),
   });
+  const list = useListFilter(q.data, categoryFilter);
   useEffect(() => () => {
     if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
   }, [preview]);
@@ -533,11 +530,11 @@ function Categories() {
           </button>
         }
       />
-      <Async query={q} empty={!q.data?.length}>
+      <FilteredList list={list} query={q}>
         <Table
           columns={["Image", "Name", "Slug", "Description", "Status", "Actions"]}
           rows={
-            q.data?.map((c) => [
+            list.rows.map((c) => [
               c.imageUrl || c.coverImageUrl ? <img className="category-thumb" src={assetUrl(c.imageUrl || c.coverImageUrl)} alt="" /> : <span className="category-thumb category-thumb--empty"><ImageIcon /></span>,
               c.name,
               c.slug,
@@ -547,7 +544,7 @@ function Categories() {
                 <button onClick={() => openEditor(c)}><Pencil /> Edit</button>
                 <button onClick={() => update.mutate(c)}>{c.isActive === false ? "Activate" : "Deactivate"}</button>
               </div>,
-            ]) ?? []
+            ])
           }
         />
         {update.error && (
@@ -555,7 +552,7 @@ function Categories() {
             {update.error.message}
           </p>
         )}
-      </Async>
+      </FilteredList>
       {editing !== undefined && (
         <div className="drawer-bg" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !save.isPending) closeEditor(); }}>
           <form className="drawer category-editor" onSubmit={(event) => {
@@ -619,21 +616,21 @@ interface Order {
   }>;
 }
 function Orders() {
-  const [page, setPage] = useState(1);
   const [selected, setSelected] = useState<string>();
   const q = useQuery({
-    queryKey: ["admin-orders", page],
-    queryFn: () => api.get<Page<Order>>(`/admin/orders?page=${page}&limit=20`),
+    queryKey: ["admin-orders"],
+    queryFn: () => loadRecent<Order>("/admin/orders"),
   });
+  const list = useListFilter(q.data?.rows, orderFilter, q.data?.total);
   return (
     <>
       <Head
         title="Orders"
         subtitle="Confirm, pack, ship and deliver customer orders."
       />
-      <Async query={q} empty={!q.data?.data.length}>
+      <FilteredList list={list} query={q}>
         <div className="orders">
-          {q.data?.data.map((o) => (
+          {list.rows.map((o) => (
             <article className="card" key={o.id}>
               <header>
                 <div>
@@ -666,20 +663,13 @@ function Orders() {
                       "No shipment"
                     )}
                   </span>
-                  <FulfilmentActions id={v.id} status={v.status} shipment={v.shipment} />
+                  <FulfilmentActions id={v.id} status={v.status} shipment={v.shipment} onBooked={() => list.keep(o.id)} />
                 </div>
               ))}
             </article>
           ))}
         </div>
-        {q.data && (
-          <Pager
-            page={page}
-            total={q.data.meta.totalPages}
-            onChange={setPage}
-          />
-        )}
-      </Async>
+      </FilteredList>
       {selected && (
         <OrderDrawer id={selected} close={() => setSelected(undefined)} />
       )}
@@ -766,12 +756,12 @@ const resourceConfig = {
   shipments: [
     "Shipments",
     "/admin/shipments",
-    ["provider", "awb", "status", "estimatedDelivery", "createdAt"],
+    ["order", "provider", "awb", "status", "estimatedDelivery", "createdAt"],
   ],
   replacements: [
     "Replacements",
     "/admin/replacements",
-    ["reason", "status", "trackingReference", "createdAt"],
+    ["order", "product", "reason", "status", "trackingReference", "createdAt"],
   ],
   notifications: [
     "Notification events",
@@ -809,12 +799,11 @@ const resourceConfig = {
 function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
   const [title, path, fields] = resourceConfig[kind];
   const isShipments = kind === "shipments";
-  const [page, setPage] = useState(1);
   const q = useQuery({
-    queryKey: [kind, page],
-    queryFn: () =>
-      api.get<Page<Record<string, unknown>>>(`${path}?page=${page}&limit=20`),
+    queryKey: [kind],
+    queryFn: () => loadRecent<Record<string, unknown>>(path),
   });
+  const list = useListFilter(q.data?.rows, resourceFilters[kind], q.data?.total);
   const isRetryableResource = kind === "notifications" || kind === "providerEvents";
   const retryDelivery = useMutation({
     mutationFn: (id: string) => api.post(`${path}/${id}/retry`, {}),
@@ -841,9 +830,10 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
       );
     }
     if (field === "order") {
-      const order = row.masterOrder as { orderNumber?: string } | undefined;
-      return order?.orderNumber ?? "—";
+      const paths = ["masterOrder", "vendorOrder.masterOrder", "orderItem.vendorOrder.masterOrder"];
+      return safeText(paths.map((order) => read(row, `${order}.orderNumber`)).find(Boolean));
     }
+    if (field === "product") return safeText(read(row, "orderItem.productName"));
     return formatCell(field, row[field]);
   };
   return (
@@ -854,9 +844,9 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
           ? "Track shipments created after orders are packed."
           : "Authoritative records returned by the marketplace backend."}
       />
-      <Async
+      <FilteredList
+        list={list}
         query={q}
-        empty={!q.data?.data.length}
         emptyTitle={isShipments ? "No shipments have been created yet" : undefined}
         emptyMessage={isShipments
           ? "The order is still confirmed. It must be marked processing, then packed, and a shipment created before it appears here."
@@ -869,7 +859,7 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
             ...(isRetryableResource ? ["Action"] : []),
           ]}
           rows={
-            q.data?.data.map((row) =>
+            list.rows.map((row) =>
               [
                 ...fields.map((field) => valueFor(row, field)),
                 ...(isRetryableResource
@@ -891,18 +881,11 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
                     ]
                   : []),
               ],
-            ) ?? []
+            )
           }
         />
         {retryDelivery.error && <p className="form-error">{retryDelivery.error.message}</p>}
-        {q.data && (
-          <Pager
-            page={page}
-            total={q.data.meta.totalPages}
-            onChange={setPage}
-          />
-        )}
-      </Async>
+      </FilteredList>
     </>
   );
 }
@@ -919,6 +902,7 @@ function Returns() {
     queryKey: ["returns"],
     queryFn: () => api.get<Record<string, unknown>[]>("/admin/returns"),
   });
+  const list = useListFilter(q.data, returnFilter);
   const action = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api.post(`/admin/returns/${id}/status`, { status }),
@@ -930,11 +914,11 @@ function Returns() {
         title="Return requests"
         subtitle="Seven-day eligibility and refund/replacement decisions remain backend-authoritative."
       />
-      <Async query={q} empty={!q.data?.length}>
+      <FilteredList list={list} query={q}>
         <Table
           columns={["Order", "Product", "Reason", "Resolution", "Status", "Requested", "Action"]}
           rows={
-            q.data?.map((r) => {
+            list.rows.map((r) => {
               const item = r.orderItem as { productName?: string; vendorOrder?: { vendorOrderNumber?: string } } | undefined;
               const steps = NEXT_RETURN_STEPS[String(r.status)];
               return [
@@ -960,11 +944,11 @@ function Returns() {
                 </select>
               ) : "Finished",
               ];
-            }) ?? []
+            })
           }
         />
         {action.error && <p className="form-error">{action.error.message}</p>}
-      </Async>
+      </FilteredList>
     </>
   );
 }
@@ -974,6 +958,7 @@ function Reviews() {
     queryKey: ["reviews"],
     queryFn: () => api.get<Record<string, unknown>[]>("/admin/reviews"),
   });
+  const list = useListFilter(q.data, reviewFilter);
   const action = useMutation({
     mutationFn: ({ id, status }: { id: string; status: string }) =>
       api.post(`/admin/reviews/${id}/moderate`, { status }),
@@ -985,11 +970,13 @@ function Reviews() {
         title="Review moderation"
         subtitle="Publish or reject customer reviews through audited backend permissions."
       />
-      <Async query={q} empty={!q.data?.length}>
+      <FilteredList list={list} query={q}>
         <Table
-          columns={["Rating", "Comment", "Status", "Created", "Moderation"]}
+          columns={["Product", "Customer", "Rating", "Comment", "Status", "Created", "Moderation"]}
           rows={
-            q.data?.map((r) => [
+            list.rows.map((r) => [
+              safeText(read(r, "product.name")),
+              [read(r, "customer.firstName"), read(r, "customer.lastName")].filter(Boolean).join(" ") || "—",
               `${safeText(r.rating)}/5`,
               String(r.comment),
               <Status value={String(r.status)} />,
@@ -1011,10 +998,10 @@ function Reviews() {
                   Reject
                 </button>
               </div>,
-            ]) ?? []
+            ])
           }
         />
-      </Async>
+      </FilteredList>
     </>
   );
 }
@@ -1025,6 +1012,7 @@ function Complaints() {
     queryKey: ["complaints"],
     queryFn: () => api.get<Record<string, unknown>[]>("/complaints/admin/all"),
   });
+  const list = useListFilter(q.data, complaintFilter);
   const action = useMutation({
     mutationFn: ({ path, body }: { path: string; body: unknown }) =>
       api.post(path, body),
@@ -1037,7 +1025,7 @@ function Complaints() {
         title="Complaints"
         subtitle="Customer, order and shipment complaint visibility."
       />
-      <Async query={q} empty={!q.data?.length}>
+      <FilteredList list={list} query={q}>
         <Table
           columns={[
             "Reference",
@@ -1048,17 +1036,17 @@ function Complaints() {
             "Action",
           ]}
           rows={
-            q.data?.map((r) => [
+            list.rows.map((r) => [
               String(r.referenceNumber),
               String(r.category),
               String(r.subject),
               <Status value={String(r.status)} />,
               formatCell("date", r.createdAt),
               <button onClick={() => setSelected(String(r.id))}>Manage</button>,
-            ]) ?? []
+            ])
           }
         />
-      </Async>
+      </FilteredList>
       {complaint && (
         <div className="drawer-bg">
           <aside className="drawer">
@@ -1133,6 +1121,7 @@ function Refunds() {
     queryKey: ["refunds"],
     queryFn: () => api.get<Record<string, unknown>[]>("/admin/refunds"),
   });
+  const list = useListFilter(q.data, refundFilter);
   const action = useMutation({
     mutationFn: ({
       id,
@@ -1156,7 +1145,7 @@ function Refunds() {
         title="Refunds"
         subtitle="Partial prepaid and COD refund records with provider status."
       />
-      <Async query={q} empty={!q.data?.length}>
+      <FilteredList list={list} query={q}>
         <Table
           columns={[
             "Order",
@@ -1168,7 +1157,7 @@ function Refunds() {
             "Action",
           ]}
           rows={
-            q.data?.map((r) => [
+            list.rows.map((r) => [
               (r.masterOrder as { orderNumber?: string } | undefined)?.orderNumber ?? "—",
               String(r.method),
               money(r.amount),
@@ -1199,11 +1188,11 @@ function Refunds() {
                   </button>
                 )}
               </div>,
-            ]) ?? []
+            ])
           }
         />
         {action.error && <p className="form-error">{action.error.message}</p>}
-      </Async>
+      </FilteredList>
     </>
   );
 }

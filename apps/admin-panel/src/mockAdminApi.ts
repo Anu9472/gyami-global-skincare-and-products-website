@@ -88,9 +88,9 @@ const payments: Row[] = [
   { id: "test-pay-4", masterOrder: { orderNumber: "TEST-ORD-1005" }, providerOrderId: "—", method: "COD", amount: "637", status: "COD_PENDING", createdAt: day(2) },
 ];
 const shipments: Row[] = [
-  { id: "test-ship-1004", provider: "TEST Courier", awb: "TESTAWB1004", status: "IN_TRANSIT", estimatedDelivery: day(-2), createdAt: day(4) },
-  { id: "test-ship-1003", provider: "TEST Courier", awb: "TESTAWB1003", status: "DELIVERED", estimatedDelivery: day(7), createdAt: day(9) },
-  { id: "test-ship-1001", provider: "TEST Courier", awb: "TESTAWB1001", status: "DELIVERED", estimatedDelivery: day(29), createdAt: day(31) },
+  { id: "test-ship-1004", vendorOrder: { masterOrder: { orderNumber: "TEST-ORD-1004" } }, provider: "TEST Courier", awb: "TESTAWB1004", status: "IN_TRANSIT", estimatedDelivery: day(-2), createdAt: day(4) },
+  { id: "test-ship-1003", vendorOrder: { masterOrder: { orderNumber: "TEST-ORD-1003" } }, provider: "TEST Courier", awb: "TESTAWB1003", status: "DELIVERED", estimatedDelivery: day(7), createdAt: day(9) },
+  { id: "test-ship-1001", vendorOrder: { masterOrder: { orderNumber: "TEST-ORD-1001" } }, provider: "TEST Courier", awb: "TESTAWB1001", status: "DELIVERED", estimatedDelivery: day(29), createdAt: day(31) },
 ];
 const refunds: Row[] = [
   { id: "test-ref-1", masterOrder: { orderNumber: "TEST-ORD-1003" }, method: "ORIGINAL_PAYMENT", amount: "199", reason: "TEST: damaged packaging", status: "PENDING", createdAt: day(6) },
@@ -101,12 +101,12 @@ const returns: Row[] = [
   { id: "test-ret-2", orderItem: { productName: "Vitamin C Facewash", vendorOrder: { vendorOrderNumber: "TEST-ORD-1001-A" } }, reason: "TEST: wrong item received", resolution: "REPLACEMENT", status: "REQUESTED", requestedAt: day(1) },
 ];
 const replacements: Row[] = [
-  { id: "test-rep-1", reason: "TEST: wrong item received", status: "REQUESTED", trackingReference: "—", createdAt: day(1) },
+  { id: "test-rep-1", orderItem: { productName: "Vitamin C Facewash", vendorOrder: { masterOrder: { orderNumber: "TEST-ORD-1001" } } }, reason: "TEST: wrong item received", status: "REQUESTED", trackingReference: "—", createdAt: day(1) },
 ];
 const reviews: Row[] = [
-  { id: "test-rev-1", rating: 5, comment: "[Test review] Foams well and leaves skin fresh.", status: "PUBLISHED", createdAt: day(16) },
-  { id: "test-rev-2", rating: 4, comment: "[Test review] Nice fragrance, slightly drying.", status: "PUBLISHED", createdAt: day(12) },
-  { id: "test-rev-3", rating: 2, comment: "[Test review] Smell is too strong for me.", status: "PENDING_MODERATION", createdAt: day(9) },
+  { id: "test-rev-1", product: { name: "Vitamin C Facewash" }, customer: { firstName: "Priya", lastName: "Sharma (TEST)" }, rating: 5, comment: "[Test review] Foams well and leaves skin fresh.", status: "PUBLISHED", createdAt: day(16) },
+  { id: "test-rev-2", product: { name: "Haldi Chandan Facewash" }, customer: { firstName: "Rahul", lastName: "Mehta (TEST)" }, rating: 4, comment: "[Test review] Nice fragrance, slightly drying.", status: "PUBLISHED", createdAt: day(12) },
+  { id: "test-rev-3", product: { name: "Charcoal Facewash" }, customer: { firstName: "Ananya", lastName: "Kulkarni (TEST)" }, rating: 2, comment: "[Test review] Smell is too strong for me.", status: "PENDING_MODERATION", createdAt: day(9) },
 ];
 const complaints: Row[] = [
   {

@@ -2,7 +2,10 @@ import { useEffect, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Image as ImageIcon, Pencil, Trash2, Upload, X } from "lucide-react";
 import { api, assetUrl } from "./api";
-import { Async, Head, Status } from "./components";
+import { Head, Status } from "./components";
+import { heroFilter } from "./filterConfigs";
+import { useListFilter } from "./listFilter";
+import { FilteredList } from "./ListFilterBar";
 
 interface HomeHeroSlide {
   id: string;
@@ -51,6 +54,7 @@ export function HomeHeroSlides() {
     queryKey: ["admin-home-hero-slides"],
     queryFn: () => api.get<HomeHeroSlide[]>("/admin/home-hero-slides"),
   });
+  const list = useListFilter(q.data, heroFilter);
 
   useEffect(() => () => {
     if (preview?.startsWith("blob:")) URL.revokeObjectURL(preview);
@@ -158,9 +162,9 @@ export function HomeHeroSlides() {
 
   return <>
     <Head title="Homepage hero" subtitle="Manage the images and content shown in the customer homepage carousel." action={<button className="primary" onClick={() => openEditor(null)}>Add hero slide</button>} />
-    <Async query={q} empty={!q.data?.length}>
+    <FilteredList list={list} query={q}>
       <div className="hero-admin-grid">
-        {q.data?.map((slide) => <article className="hero-admin-card" key={slide.id}>
+        {list.rows.map((slide) => <article className="hero-admin-card" key={slide.id}>
           {slide.imageUrl ? <img src={assetUrl(slide.imageUrl)} alt={slide.imageAlt} /> : <div className="hero-admin-placeholder"><ImageIcon /><span>Image required</span></div>}
           <div className="hero-admin-card-body">
             <div className="hero-admin-meta"><Status value={slide.isActive ? "ACTIVE" : "INACTIVE"} /><span>Position {slide.sortOrder}</span></div>
@@ -174,7 +178,7 @@ export function HomeHeroSlides() {
         </article>)}
       </div>
       {(toggle.error || remove.error) && <p className="form-error">{toggle.error?.message || remove.error?.message}</p>}
-    </Async>
+    </FilteredList>
     {editing !== undefined && <div className="drawer-bg" role="presentation" onMouseDown={(event) => { if (event.target === event.currentTarget && !save.isPending) closeEditor(); }}>
       <form className="drawer category-editor hero-editor" onSubmit={(event) => { event.preventDefault(); submit(); }}>
         <button className="close" type="button" aria-label="Close" onClick={closeEditor}><X /></button>

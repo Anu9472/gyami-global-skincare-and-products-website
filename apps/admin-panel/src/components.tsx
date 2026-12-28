@@ -10,7 +10,7 @@ export function Async({
   query,
   empty,
   emptyTitle = "No records found",
-  emptyMessage = "Try changing the filters or check back later.",
+  emptyMessage = "New records will appear here.",
   emptyAction,
   children,
 }: {
