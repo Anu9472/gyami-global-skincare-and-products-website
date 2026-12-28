@@ -46,7 +46,7 @@ export function OrderConfirmationPage() {
   const address = value.deliveryAddress;
   const step = currentOrderStep(value.vendorOrders);
 
-  return <div className={`page shell confirmation-page${celebrate ? ' is-fresh' : ''}${splash === 'playing' ? ' is-waiting' : ''}`}>
+  return <div className={`page shell confirmation-page${celebrate ? ' is-fresh' : ''}${splash === 'playing' ? ' is-waiting' : ''}${splash !== 'done' ? ' is-under-splash' : ''}`}>
     {splash !== 'done' && <OrderPlacedSplash headerRef={headerRef} onReveal={reveal} onDone={finish} />}
 
     <section className="confirmation-card" aria-labelledby="confirmation-title">

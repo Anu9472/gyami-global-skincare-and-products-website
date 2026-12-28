@@ -6,39 +6,30 @@
 .order-tick path { stroke-dasharray: 1; animation: order-tick-draw .4s .3s cubic-bezier(.6, 0, .3, 1) both; }
 
 /* Splash */
-.order-splash {
-  position: fixed;
-  inset: 0;
-  z-index: 1000;
-  display: grid;
-  align-content: center;
-  justify-items: center;
-  gap: 26px;
-  overflow: hidden;
-  color: #fff7e8;
-  background: radial-gradient(circle at 50% 38%, rgba(229, 187, 94, .2), transparent 46%), linear-gradient(135deg, #27002d, #510b5a 58%, #2d0233);
-  clip-path: inset(0 round 0);
-  cursor: pointer;
-  animation: order-fade .18s ease-out both;
-}
-.order-splash__stage { position: relative; display: grid; place-items: center; }
-.order-splash__tick { position: relative; z-index: 1; }
-.order-splash__tick .order-tick { width: 92px; height: 92px; animation: order-tick-pop .55s .08s cubic-bezier(.2, 1.5, .4, 1) both; }
-.order-splash__tick .order-tick path { animation-delay: .38s; }
-.order-splash__burst { position: absolute; inset: 0; display: grid; place-items: center; }
-.order-splash__burst > * { grid-area: 1 / 1; }
-.order-splash__burst span { width: 92px; height: 92px; border: 2px solid #e9c66f; border-radius: 50%; opacity: 0; animation: order-ring .9s .42s ease-out; }
-.order-splash__burst span + span { animation-delay: .58s; }
-.order-splash__burst i, .petal-fall i { width: var(--size); height: calc(var(--size) * 1.7); border-radius: 100% 0; }
-.order-splash__burst i { animation: order-petal-burst 1.25s calc(.42s + var(--delay)) cubic-bezier(.12, .7, .3, 1) both; }
-.order-splash__copy { display: grid; justify-items: center; gap: 4px; padding-inline: 20px; text-align: center; animation: order-rise .45s .55s ease-out both; }
-.order-splash__copy strong { font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; letter-spacing: -.012em; }
-.order-splash__copy span { color: rgba(255, 247, 235, .78); font-size: .92rem; }
+.order-splash { position: fixed; inset: 0; z-index: 1000; display: grid; align-content: center; justify-items: center; gap: 20px; overflow: hidden; cursor: pointer; animation: order-fade .18s ease-out both; }
+.order-splash::before { content: ''; position: absolute; inset: 0; background: radial-gradient(circle at 50% 42%, #fff 0, #fdf6ea 34%, #f7ecf6 100%); }
+.order-splash > * { position: relative; }
+.order-splash__stage { width: 240px; height: 216px; }
+.order-bag { display: block; width: 100%; height: 100%; overflow: visible; }
+.order-bag__shadow { fill: rgba(74, 12, 85, .12); transform-origin: 126px 200px; animation: order-shadow .45s .06s ease-out both; }
+.order-bag__body { transform-origin: 118px 200px; animation: order-bag-land .55s .06s cubic-bezier(.3, 1.3, .5, 1) both; }
+.order-bag__handle { fill: none; stroke: #d3a243; stroke-width: 6; stroke-linecap: round; }
+.order-bag__handle--back { stroke: #a97a26; }
+.order-bag__spark { transform-origin: 116px 132px; animation: order-spark .5s .55s cubic-bezier(.2, 1.3, .4, 1) both; }
+.order-bag__spark:nth-child(even) { animation-delay: .63s; }
+.order-splash__tick { position: absolute; top: 132px; left: 116px; margin: -32px 0 0 -32px; }
+.order-splash__tick .order-tick { width: 64px; height: 64px; box-shadow: 0 6px 16px rgba(20, 0, 26, .3); animation: order-tick-pop .45s .34s cubic-bezier(.2, 1.5, .4, 1) both; }
+.order-splash__tick .order-tick path { animation-delay: .52s; animation-duration: .32s; }
+.order-splash__copy { display: grid; justify-items: center; gap: 5px; padding-inline: 20px; text-align: center; animation: order-rise .4s .42s ease-out both; }
+.order-splash__copy strong { color: #35003d; font-family: 'Playfair Display', Georgia, serif; font-size: 1.8rem; font-weight: 600; letter-spacing: -.012em; line-height: 1.2; }
+.order-splash__copy span { color: var(--muted); font-size: .95rem; }
 
-/* The splash closes down onto the page header while its tick flies to the header's tick. */
-.order-splash.is-leaving { clip-path: var(--clip, inset(0 round 0)); pointer-events: none; transition: clip-path .46s cubic-bezier(.65, 0, .2, 1); animation: order-fade-out .12s .44s linear both; }
-.is-leaving .order-splash__tick { transform: translate(var(--tick-x, 0), var(--tick-y, 0)) scale(var(--tick-scale, 1)); transition: transform .46s cubic-bezier(.65, 0, .2, 1); }
-.is-leaving .order-splash__copy, .is-leaving .order-splash__burst { animation: order-fade-out .14s linear both; }
+/* The splash fades away while its tick flies to the header, whose own tick stays hidden until then. */
+.order-splash.is-leaving { pointer-events: none; }
+.order-splash.is-leaving::before { animation: order-fade-out .3s ease-in both; }
+.is-leaving .order-bag, .is-leaving .order-splash__copy { animation: order-fade-out .18s linear both; }
+.is-leaving .order-splash__tick { transform: translate(var(--tick-x, 0), var(--tick-y, 0)) scale(var(--tick-scale, 1)); transition: transform .44s cubic-bezier(.65, 0, .2, 1); }
+.is-under-splash .confirmation-success .order-tick { visibility: hidden; }
 
 /* Page */
 .confirmation-page { max-width: 1000px; }
@@ -115,7 +106,7 @@
 .confirmation-page.is-fresh .order-tick path { animation: none; }
 
 .petal-fall { position: absolute; inset: 0; pointer-events: none; }
-.petal-fall i { position: absolute; top: -20px; opacity: 0; animation: order-petal-fall 2.6s calc(.4s + var(--delay)) ease-in both; }
+.petal-fall i { position: absolute; top: -20px; width: var(--size); height: calc(var(--size) * 1.7); border-radius: 100% 0; opacity: 0; animation: order-petal-fall 2.6s calc(.4s + var(--delay)) ease-in both; }
 .confirmation-success > :not(.petal-fall) { position: relative; }
 
 @keyframes order-fade { from { opacity: 0; } }
@@ -124,13 +115,9 @@
 @keyframes order-line { from { transform: scaleX(0); } }
 @keyframes order-tick-draw { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes order-tick-pop { from { opacity: 0; transform: scale(.3); } }
-@keyframes order-ring { from { opacity: .9; transform: scale(1); } to { opacity: 0; transform: scale(2.7); } }
-@keyframes order-petal-burst {
-  0% { opacity: 0; transform: translate(0, 0) scale(.4); }
-  12% { opacity: 1; }
-  65% { opacity: 1; }
-  100% { opacity: 0; transform: translate(var(--x), calc(var(--y) + 46px)) rotate(var(--turn)); }
-}
+@keyframes order-bag-land { from { opacity: 0; transform: translateY(-36px) scale(.86, .92); } }
+@keyframes order-shadow { from { opacity: 0; transform: scaleX(.4); } }
+@keyframes order-spark { from { opacity: 0; transform: scale(.35); } }
 @keyframes order-petal-fall {
   0% { opacity: 0; transform: translate(0, 0); }
   15%, 65% { opacity: .85; }
