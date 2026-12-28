@@ -1320,3 +1320,41 @@ p {
 .order-items .status {
   margin-left: 0.5rem;
 }
+
+/* Search and filters above every list */
+.list-filter { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 14px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 12px; background: white; }
+.list-filter__search { position: relative; display: flex; flex: 1 1 260px; align-items: center; min-width: 0; }
+.list-filter__search > svg { position: absolute; left: 11px; width: 15px; height: 15px; color: var(--green); pointer-events: none; }
+.list-filter__search input { width: 100%; height: 36px; padding: 0 34px; text-overflow: ellipsis; }
+.list-filter__search input::-webkit-search-cancel-button { display: none; }
+.list-filter__search button { position: absolute; right: 3px; display: grid; place-items: center; width: 30px; height: 30px; padding: 0; color: var(--muted); }
+.list-filter__search button svg { width: 14px; height: 14px; }
+.list-filter input, .list-filter select { border: 1px solid #ddd0e0; border-radius: 9px; color: inherit; background-color: #fdfbfd; font-size: .8rem; }
+.list-filter input:focus-visible, .list-filter select:focus-visible { outline: 2px solid rgba(107, 31, 116, .25); border-color: var(--green); }
+.list-filter__choices { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.list-filter select { height: 36px; max-width: 190px; padding: 0 28px 0 11px; font-weight: 600; text-overflow: ellipsis; appearance: none; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%236b1f74' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E"); background-position: right 9px center; background-repeat: no-repeat; background-size: 13px; }
+.list-filter select.is-active { border-color: var(--gold); color: var(--green); background-color: #fdf6e8; }
+.list-filter__dates { display: flex; gap: 8px; }
+.list-filter__dates label { display: flex; align-items: center; gap: 6px; color: var(--muted); font-size: .72rem; font-weight: 700; }
+.list-filter__dates input { height: 36px; padding: 0 9px; }
+.list-filter__toggle { display: none; }
+.list-filter__summary { display: flex; flex-basis: 100%; align-items: center; gap: 10px; min-height: 18px; color: var(--muted); font-size: .72rem; }
+.list-filter__summary button { padding: 0; color: var(--green); font-size: .72rem; font-weight: 700; text-decoration: underline; text-underline-offset: 2px; }
+@media (max-width: 760px) {
+  .list-filter { padding: 10px; }
+  .list-filter__search { flex: 1 1 0; }
+  .list-filter__search input, .list-filter select, .list-filter__dates input { height: 42px; }
+  /* 16px stops iPhones zooming in when the field is tapped. */
+  .list-filter__search input, .list-filter select, .list-filter__dates input { font-size: 16px; }
+  .list-filter__search button { width: 38px; height: 38px; }
+  .list-filter__toggle { display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 12px; border: 1px solid #ddd0e0; border-radius: 9px; color: var(--green); font-size: .8rem; font-weight: 700; }
+  .list-filter__toggle svg { width: 15px; height: 15px; }
+  .list-filter__toggle.is-active { border-color: var(--gold); background: #fdf6e8; }
+  .list-filter__toggle b { display: grid; place-items: center; min-width: 18px; height: 18px; border-radius: 9px; color: white; background: var(--green); font-size: .66rem; }
+  .list-filter__choices { display: none; flex-basis: 100%; }
+  .list-filter__choices.is-open { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .list-filter select { width: 100%; max-width: none; }
+  .list-filter__dates { grid-column: 1 / -1; }
+  .list-filter__dates label { display: grid; flex: 1; gap: 4px; min-width: 0; }
+  .list-filter__dates input { width: 100%; }
+}

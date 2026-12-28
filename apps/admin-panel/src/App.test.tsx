@@ -277,6 +277,6 @@ describe("admin routes", () => {
     fireEvent.click(screen.getByRole("button", { name: /add product/i }));
     expect(await screen.findByRole("heading", { name: "Add product" })).toBeInTheDocument();
     expect(screen.getByLabelText(/selling price/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/stock/i)).toBeInTheDocument();
+    expect(screen.getByLabelText("Stock (units)")).toBeInTheDocument();
   });
 });

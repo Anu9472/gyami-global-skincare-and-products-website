@@ -13,7 +13,13 @@ const NEXT_STEP: Record<string, { status: string; label: string } | undefined> =
 const CANCELLABLE = ["PENDING", "CONFIRMED", "PROCESSING"];
 
 /** Pack, ship (with courier and tracking number), deliver or cancel one fulfilment. */
-export function FulfilmentActions({ id, status, shipment }: { id: string; status: string; shipment?: { provider?: string; awb?: string } }) {
+export function FulfilmentActions({ id, status, shipment, onBooked }: {
+  id: string;
+  status: string;
+  shipment?: { provider?: string; awb?: string };
+  /** Called before the lists reload, so a filtered list can keep this order and its booking message. */
+  onBooked?: () => void;
+}) {
   const qc = useQueryClient();
   const [shipping, setShipping] = useState(false);
   const [courier, setCourier] = useState("");
@@ -23,7 +29,10 @@ export function FulfilmentActions({ id, status, shipment }: { id: string; status
     Promise.all(["admin-orders", "admin-order", "shipments", "payments", "refunds", "admin-dashboard"].map((key) => qc.invalidateQueries({ queryKey: [key] })));
   const book = useMutation({
     mutationFn: () => api.post<{ awb: string; pickupRequested: boolean; pickupError?: string; trial?: boolean }>(`/shipments/admin/vendor-orders/${id}`, {}),
-    onSuccess: refresh,
+    onSuccess: () => {
+      onBooked?.();
+      return refresh();
+    },
   });
   const update = useMutation({
     mutationFn: (body: Record<string, string | undefined>) => api.patch(`/admin/vendor-orders/${id}/status`, body),

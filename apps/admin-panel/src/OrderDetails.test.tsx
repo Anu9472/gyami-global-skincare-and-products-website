@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, expect, it, vi } from "vitest";
 import { api } from "./api";
@@ -74,7 +74,7 @@ it("offers only the next steps of a return, and shows why one failed", async () 
   ]);
   vi.spyOn(api, "post").mockRejectedValue(new Error("No refundable payment was found"));
   expect(await screen.findByText("GG-1004-A")).toBeInTheDocument();
-  expect(screen.getAllByRole("option").map((option) => option.textContent)).toEqual(["Update…", "APPROVED", "REJECTED"]);
+  expect(within(screen.getByLabelText("Update return status")).getAllByRole("option").map((option) => option.textContent)).toEqual(["Update…", "APPROVED", "REJECTED"]);
   fireEvent.change(screen.getByLabelText("Update return status"), { target: { value: "APPROVED" } });
   expect(await screen.findByText("No refundable payment was found")).toBeInTheDocument();
 });
