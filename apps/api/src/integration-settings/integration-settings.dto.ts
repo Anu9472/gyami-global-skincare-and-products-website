@@ -1,4 +1,4 @@
-import { IsOptional, IsString, MaxLength, MinLength } from "class-validator";
+import { IsEmail, IsOptional, IsString, MaxLength, MinLength } from "class-validator";
 
 export class UpdateIntegrationSettingsDto {
   @IsOptional() @IsString() @MinLength(3) @MaxLength(512)
@@ -33,4 +33,10 @@ export class UpdateIntegrationSettingsDto {
 
   @IsOptional() @IsString() @MinLength(6) @MaxLength(128)
   MSG91_OTP_TEMPLATE_ID?: string;
+
+  @IsOptional() @IsString() @MinLength(6) @MaxLength(512)
+  BREVO_API_KEY?: string;
+
+  @IsOptional() @IsEmail() @MaxLength(320)
+  BREVO_SENDER_EMAIL?: string;
 }

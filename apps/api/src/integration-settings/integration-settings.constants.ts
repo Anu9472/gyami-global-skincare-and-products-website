@@ -10,13 +10,15 @@ export const integrationSettingKeys = [
   "MSG91_WIDGET_ID",
   "MSG91_WIDGET_TOKEN",
   "MSG91_OTP_TEMPLATE_ID",
+  "BREVO_API_KEY",
+  "BREVO_SENDER_EMAIL",
 ] as const;
 
 export type IntegrationSettingKey = (typeof integrationSettingKeys)[number];
 
 export const integrationSettingMetadata: Record<
   IntegrationSettingKey,
-  { provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91"; label: string; secret: boolean; required?: boolean }
+  { provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91" | "BREVO"; label: string; secret: boolean; required?: boolean }
 > = {
   RAZORPAY_KEY_ID: { provider: "RAZORPAY", label: "Key ID", secret: false },
   RAZORPAY_KEY_SECRET: { provider: "RAZORPAY", label: "Key secret", secret: true },
@@ -34,6 +36,8 @@ export const integrationSettingMetadata: Record<
     secret: false,
     required: false,
   },
+  BREVO_API_KEY: { provider: "BREVO", label: "API key", secret: true },
+  BREVO_SENDER_EMAIL: { provider: "BREVO", label: "Verified sender email", secret: false },
 };
 
 export function isIntegrationSettingKey(value: string): value is IntegrationSettingKey {

@@ -24,6 +24,12 @@ describe('GYAMI Global development storefront adapter', () => {
     expect(categories.map((category) => category.name)).toEqual(['Skincare', 'Home Care']);
   });
 
+  it('filters by category slug, as the navigation links do', async () => {
+    const api = createMockMarketplaceApi({ demoData: false });
+    const result = await api.getProducts({ category: 'home-care', page: 1, limit: 20 });
+    expect(result.items.map((product) => product.slug)).toEqual(['detergent-liquid']);
+  });
+
   it('finds products through collection search', async () => {
     const api = createMockMarketplaceApi({ demoData: false });
     const result = await api.getProducts({ search: 'charcoal', page: 1, limit: 20 });

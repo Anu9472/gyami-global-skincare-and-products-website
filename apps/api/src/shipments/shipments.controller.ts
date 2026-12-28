@@ -1,6 +1,7 @@
 import {
   BadRequestException,
   Headers,
+  HttpCode,
   Controller,
   Get,
   Param,
@@ -25,7 +26,10 @@ import { ShipmentsService } from "./shipments.service";
 export class ShipmentWebhooksController {
   constructor(private readonly shipments: ShipmentsService) {}
 
-  @Post("webhook/shiprocket")
+  // Shiprocket refuses webhook addresses containing its own name, so
+  // "webhook/courier" is the one to register there.
+  @Post(["webhook/courier", "webhook/shiprocket"])
+  @HttpCode(200)
   webhook(
     @Req() request: RawBodyRequest<Request>,
     @Headers("x-api-key") secret: string | undefined,
@@ -55,5 +59,10 @@ export class ShipmentsController {
     @Param("id", ParseUUIDPipe) id: string,
   ) {
     return this.shipments.createForVendorOrder(user.id, id);
+  }
+  @Post("admin/vendor-orders/:id") @Roles(Role.ADMIN) book(
+    @Param("id", ParseUUIDPipe) id: string,
+  ) {
+    return this.shipments.bookForAdmin(id);
   }
 }

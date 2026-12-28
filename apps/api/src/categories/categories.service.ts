@@ -1,5 +1,5 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma, ProductStatus } from "@prisma/client";
 import { PrismaService } from "../database/prisma.service";
 import { isUuid } from "../common/identifiers";
 import { CategoryImageStorageService } from "./category-image-storage.service";
@@ -38,11 +38,33 @@ export class CategoriesService {
       },
     });
   }
-  adminList() {
-    return this.prisma.category.findMany({
+  /**
+   * `coverImageUrl` is the photo of the category's first published product. The
+   * admin shows it while a category has no image of its own.
+   */
+  async adminList() {
+    const categories = await this.prisma.category.findMany({
       orderBy: [{ sortOrder: "asc" }, { name: "asc" }],
-      select: categoryResponseSelect,
+      select: {
+        ...categoryResponseSelect,
+        products: {
+          where: { status: ProductStatus.APPROVED, images: { some: {} } },
+          orderBy: { createdAt: "asc" },
+          take: 1,
+          select: {
+            images: {
+              orderBy: { sortOrder: "asc" },
+              take: 1,
+              select: { url: true },
+            },
+          },
+        },
+      },
     });
+    return categories.map(({ products, ...category }) => ({
+      ...category,
+      coverImageUrl: products[0]?.images[0]?.url ?? null,
+    }));
   }
   async get(id: string) {
     const category = await this.prisma.category.findFirst({

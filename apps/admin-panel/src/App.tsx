@@ -24,6 +24,7 @@ import {
   WalletCards,
   X,
   Upload,
+  UserCog,
   Users,
   Download,
 } from "lucide-react";
@@ -38,13 +39,14 @@ import {
   useLocation,
   useNavigate,
 } from "react-router-dom";
-import { api, assetUrl, isDemoMode, money, type Page } from "./api";
+import { api, assetUrl, isDemoMode, money, type Page, wakeServer } from "./api";
 import { DEMO_ADMIN_CREDENTIALS, useAuth } from "./auth";
 import { Async, Head, Pager, Status } from "./components";
 import { HomeHeroSlides } from "./HomeHeroSlides";
 import { ProductEditor, type EditableProduct } from "./ProductEditor";
 import { FulfilmentActions } from "./FulfilmentActions";
 import { ExportCenter } from "./ExportCenter";
+import { AccountPage, AuthShell, ForgotPassword, ResetPassword } from "./Account";
 const nav = [
   ["/", "Dashboard", BarChart3],
   ["/customers", "Customers", Users],
@@ -65,6 +67,7 @@ const nav = [
   ["/export", "Export data", Download],
   ["/audit", "Audit logs", FileClock],
   ["/settings", "System status", Settings],
+  ["/account", "My account", UserCog],
 ] as const;
 class PageBoundary extends Component<
   { children: ReactNode },
@@ -186,50 +189,45 @@ function Layout() {
   );
 }
 function Login() {
-  const { session, login } = useAuth();
+  const { session, login, notice } = useAuth();
   const [id, setId] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState("");
+  const [pending, setPending] = useState(false);
+  const [slow, setSlow] = useState(false);
   const navTo = useNavigate();
+  useEffect(wakeServer, []);
+  useEffect(() => {
+    if (!pending) return;
+    const timer = window.setTimeout(() => setSlow(true), 4000);
+    return () => {
+      window.clearTimeout(timer);
+      setSlow(false);
+    };
+  }, [pending]);
   if (session) return <Navigate to="/" />;
   return (
-    <div className="login">
-      <section>
-        <div className="brand">
-          <span>G</span>
-          <div>
-            <strong>GYAMI Global</strong>
-            <small>Control centre</small>
-          </div>
-        </div>
-        <div>
-          <small>MARKETPLACE OPERATIONS</small>
-          <h1>
-            Steward trust.
-            <br />
-            Scale impact.
-          </h1>
-          <p>
-            Secure oversight for products, fulfilment, finance and customer
-            experience.
-          </p>
-        </div>
-      </section>
+    <AuthShell>
       <form
         onSubmit={(e) => {
           e.preventDefault();
+          if (pending) return;
+          setError("");
+          setPending(true);
           void login(id, password)
             .then(() => void navTo("/"))
             .catch((reason: unknown) =>
               setError(
                 reason instanceof Error ? reason.message : "Login failed",
               ),
-            );
+            )
+            .finally(() => setPending(false));
         }}
       >
         <ShieldCheck />
         <h2>Administrator sign in</h2>
-        <p>Use your seeded administrator credentials.</p>
+        <p>Use your administrator email and password.</p>
+        {notice && <span className="form-success" role="status">{notice}</span>}
         <label>
           Email or mobile
           <input
@@ -247,11 +245,13 @@ function Login() {
             autoComplete="current-password"
           />
         </label>
-        {error && <span className="form-error">{error}</span>}
+        {error && <span className="form-error" role="alert">{error}</span>}
+        {slow && <span className="form-success" role="status">The server is waking up. This can take up to a minute.</span>}
         {(import.meta.env.DEV || isDemoMode) && <div className="demo-credentials" role="note"><strong>Temporary test login</strong><span>{DEMO_ADMIN_CREDENTIALS.email}</span><span>{DEMO_ADMIN_CREDENTIALS.password}</span></div>}
-        <button className="primary">Sign in securely</button>
+        <button className="primary" disabled={pending}>{pending ? "Signing in…" : "Sign in securely"}</button>
+        <Link className="auth-link" to="/forgot-password">Forgot password?</Link>
       </form>
-    </div>
+    </AuthShell>
   );
 }
 interface Dashboard {
@@ -383,7 +383,7 @@ function Products() {
           {q.data?.data.map((p) => (
             <article className="card" key={p.id}>
               {p.images[0]?.url ? (
-                <img src={p.images[0].url} alt={p.name} />
+                <img src={assetUrl(p.images[0].url)} alt={p.name} />
               ) : (
                 <div className="product-image-placeholder" aria-label="No image">
                   <ShoppingBag />
@@ -436,6 +436,8 @@ interface Category {
   slug: string;
   description?: string;
   imageUrl?: string | null;
+  /** Photo of the category's first product, shown until it has its own image. */
+  coverImageUrl?: string | null;
   isActive?: boolean;
 }
 function Categories() {
@@ -536,7 +538,7 @@ function Categories() {
           columns={["Image", "Name", "Slug", "Description", "Status", "Actions"]}
           rows={
             q.data?.map((c) => [
-              c.imageUrl ? <img className="category-thumb" src={assetUrl(c.imageUrl)} alt="" /> : <span className="category-thumb category-thumb--empty"><ImageIcon /></span>,
+              c.imageUrl || c.coverImageUrl ? <img className="category-thumb" src={assetUrl(c.imageUrl || c.coverImageUrl)} alt="" /> : <span className="category-thumb category-thumb--empty"><ImageIcon /></span>,
               c.name,
               c.slug,
               c.description ?? "—",
@@ -587,7 +589,7 @@ function Categories() {
                 <label className="secondary file-button"><Upload /> {preview && !removeImage ? "Replace image" : "Choose image"}<input type="file" accept=".jpg,.jpeg,.png,.webp,image/jpeg,image/png,image/webp" onChange={(event) => chooseImage(event.target.files?.[0])} /></label>
                 {preview && !removeImage && <button className="secondary danger" type="button" onClick={() => { setImage(undefined); setPreview(undefined); setRemoveImage(true); }}><Trash2 /> Remove</button>}
               </div>
-              <small>JPG, JPEG, PNG or WEBP, up to 5 MB.</small>
+              <small>JPG, JPEG, PNG or WEBP, up to 5 MB. Without an image, the list shows the category's first product photo.</small>
             </div>
             {(validationError || save.error) && <p className="form-error" role="alert">{validationError || save.error?.message}</p>}
             <footer><button className="secondary" type="button" disabled={save.isPending} onClick={closeEditor}>Cancel</button><button className="primary" disabled={save.isPending}>{save.isPending ? (image ? "Optimizing & saving…" : "Saving…") : "Save category"}</button></footer>
@@ -604,14 +606,16 @@ interface Order {
   paymentMethod: string;
   payableTotal: string;
   placedAt: string;
+  deliveryAddressSnapshot?: Partial<Record<"recipientName" | "mobile" | "line1" | "line2" | "landmark" | "city" | "state" | "pincode", string | null>>;
+  payments?: Array<{ status: string }>;
   vendorOrders: Array<{
     id: string;
     vendorOrderNumber: string;
     status: string;
     orderTotal: string;
     vendor: { businessName: string };
-    items: unknown[];
-    shipment?: { status: string; awb?: string };
+    items: Array<{ id: string; productName: string; quantity: number; lineTotal: string; status: string }>;
+    shipment?: { status: string; provider?: string; awb?: string };
   }>;
 }
 function Orders() {
@@ -662,7 +666,7 @@ function Orders() {
                       "No shipment"
                     )}
                   </span>
-                  <FulfilmentActions id={v.id} status={v.status} />
+                  <FulfilmentActions id={v.id} status={v.status} shipment={v.shipment} />
                 </div>
               ))}
             </article>
@@ -703,6 +707,9 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
                 {new Date(q.data.placedAt).toLocaleString("en-IN")} ·{" "}
                 {q.data.paymentMethod} · {money(q.data.payableTotal)}
               </p>
+              {q.data.payments?.[0] && <p>Payment: <Status value={q.data.payments[0].status} /></p>}
+              <h3>Deliver to</h3>
+              <DeliveryAddress address={q.data.deliveryAddressSnapshot} />
               <h3>Fulfilment</h3>
               {q.data.vendorOrders.map((vendorOrder) => (
                 <section className="card" key={vendorOrder.id}>
@@ -711,7 +718,14 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
                     {vendorOrder.vendorOrderNumber} · {money(vendorOrder.orderTotal)}
                   </p>
                   <Status value={vendorOrder.status} />
-                  <p>{vendorOrder.items.length} order item(s)</p>
+                  <ul className="order-items">
+                    {vendorOrder.items.map((item) => (
+                      <li key={item.id}>
+                        <span><strong>{item.quantity} × {item.productName}</strong>{item.status !== vendorOrder.status && <Status value={item.status} />}</span>
+                        <span>{money(item.lineTotal)}</span>
+                      </li>
+                    ))}
+                  </ul>
                   <small>
                     {vendorOrder.shipment
                       ? `Shipment ${vendorOrder.shipment.awb ?? vendorOrder.shipment.status}`
@@ -726,6 +740,18 @@ function OrderDrawer({ id, close }: { id: string; close: () => void }) {
     </div>
   );
 }
+function DeliveryAddress({ address }: { address: Order["deliveryAddressSnapshot"] }) {
+  if (!address) return <p>No address was saved with this order.</p>;
+  const street = [address.line1, address.line2, address.landmark].filter(Boolean).join(", ");
+  const place = [address.city, address.state, address.pincode].filter(Boolean).join(", ");
+  return (
+    <section className="card">
+      <strong>{address.recipientName}</strong>
+      {address.mobile && <p><a href={`tel:${address.mobile}`}>{address.mobile}</a></p>}
+      <p>{street}<br />{place}</p>
+    </section>
+  );
+}
 const resourceConfig = {
   customers: [
     "Customers",
@@ -735,7 +761,7 @@ const resourceConfig = {
   payments: [
     "Payments",
     "/admin/payments",
-    ["providerOrderId", "method", "amount", "status", "createdAt"],
+    ["order", "method", "amount", "status", "providerOrderId", "createdAt"],
   ],
   shipments: [
     "Shipments",
@@ -814,6 +840,10 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
         "—"
       );
     }
+    if (field === "order") {
+      const order = row.masterOrder as { orderNumber?: string } | undefined;
+      return order?.orderNumber ?? "—";
+    }
     return formatCell(field, row[field]);
   };
   return (
@@ -876,6 +906,13 @@ function Resource({ kind }: { kind: keyof typeof resourceConfig }) {
     </>
   );
 }
+/** The steps the API accepts next for each return status. */
+const NEXT_RETURN_STEPS: Record<string, string[] | undefined> = {
+  REQUESTED: ["APPROVED", "REJECTED"],
+  APPROVED: ["PICKUP_SCHEDULED"],
+  PICKUP_SCHEDULED: ["RECEIVED"],
+  RECEIVED: ["RESOLVED"],
+};
 function Returns() {
   const qc = useQueryClient();
   const q = useQuery({
@@ -895,33 +932,38 @@ function Returns() {
       />
       <Async query={q} empty={!q.data?.length}>
         <Table
-          columns={["Reason", "Resolution", "Status", "Requested", "Action"]}
+          columns={["Order", "Product", "Reason", "Resolution", "Status", "Requested", "Action"]}
           rows={
-            q.data?.map((r) => [
+            q.data?.map((r) => {
+              const item = r.orderItem as { productName?: string; vendorOrder?: { vendorOrderNumber?: string } } | undefined;
+              const steps = NEXT_RETURN_STEPS[String(r.status)];
+              return [
+              item?.vendorOrder?.vendorOrderNumber ?? "—",
+              item?.productName ?? "—",
               String(r.reason),
               String(r.resolution),
               <Status value={String(r.status)} />,
               formatCell("date", r.requestedAt),
-              <select
-                value=""
-                onChange={(e) =>
-                  action.mutate({ id: String(r.id), status: e.target.value })
-                }
-              >
-                <option value="">Update…</option>
-                {[
-                  "APPROVED",
-                  "REJECTED",
-                  "PICKUP_SCHEDULED",
-                  "RECEIVED",
-                  "RESOLVED",
-                ].map((s) => (
-                  <option key={s}>{s}</option>
-                ))}
-              </select>,
-            ]) ?? []
+              steps ? (
+                <select
+                  aria-label="Update return status"
+                  value=""
+                  disabled={action.isPending}
+                  onChange={(e) =>
+                    action.mutate({ id: String(r.id), status: e.target.value })
+                  }
+                >
+                  <option value="">Update…</option>
+                  {steps.map((s) => (
+                    <option key={s} value={s}>{s.replaceAll("_", " ")}</option>
+                  ))}
+                </select>
+              ) : "Finished",
+              ];
+            }) ?? []
           }
         />
+        {action.error && <p className="form-error">{action.error.message}</p>}
       </Async>
     </>
   );
@@ -1117,6 +1159,7 @@ function Refunds() {
       <Async query={q} empty={!q.data?.length}>
         <Table
           columns={[
+            "Order",
             "Method",
             "Amount",
             "Reason",
@@ -1126,6 +1169,7 @@ function Refunds() {
           ]}
           rows={
             q.data?.map((r) => [
+              (r.masterOrder as { orderNumber?: string } | undefined)?.orderNumber ?? "—",
               String(r.method),
               money(r.amount),
               String(r.reason),
@@ -1241,7 +1285,7 @@ function System() {
                 </p>
               </div>
             </section>
-            {(["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91"] as const).map(
+            {(["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91", "BREVO"] as const).map(
               (provider) => {
                 const settings = q.data.filter(
                   (setting) => setting.provider === provider,
@@ -1323,7 +1367,7 @@ function System() {
 
 interface IntegrationSetting {
   key: string;
-  provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91";
+  provider: "RAZORPAY" | "SHIPROCKET" | "INTERAKT" | "MSG91" | "BREVO";
   label: string;
   secret: boolean;
   required?: boolean;
@@ -1383,6 +1427,8 @@ export function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
       <Route element={<Protected />}>
         <Route element={<Layout />}>
           <Route index element={<DashboardPage />} />
@@ -1411,6 +1457,7 @@ export function App() {
           <Route path="export" element={<ExportCenter />} />
           <Route path="audit" element={<Resource kind="audit" />} />
           <Route path="settings" element={<System />} />
+          <Route path="account" element={<AccountPage />} />
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />

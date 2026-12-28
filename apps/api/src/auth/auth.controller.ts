@@ -13,8 +13,12 @@ import { CurrentUser } from "../common/current-user.decorator";
 import type { RequestUser } from "../common/request-user";
 import { Roles } from "../common/roles.decorator";
 import { RolesGuard } from "../common/roles.guard";
+import { AdminAccountService } from "./admin-account.service";
 import { AuthService } from "./auth.service";
 import {
+  AdminForgotPasswordDto,
+  ChangeAdminPasswordDto,
+  RequestAdminEmailChangeDto,
   ForgotPasswordDto,
   GoogleLoginDto,
   ChangeVendorPasswordDto,
@@ -34,7 +38,10 @@ import { NoStoreResponseInterceptor } from "../common/no-store-response.intercep
 @Controller("auth")
 @UseInterceptors(NoStoreResponseInterceptor)
 export class AuthController {
-  constructor(private readonly auth: AuthService) {}
+  constructor(
+    private readonly auth: AuthService,
+    private readonly adminAccount: AdminAccountService,
+  ) {}
   @Post("register")
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   register(@Body() input: RegisterDto) {
@@ -80,13 +87,21 @@ export class AuthController {
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   verifyCustomerOtp(@Body() input: VerifyCustomerOtpDto) {
-    return this.auth.verifyCustomerAccountOtp(input.challengeToken, input.accessToken);
+    return this.auth.verifyCustomerAccountOtp(
+      input.challengeToken,
+      input.accessToken,
+      input.code,
+    );
   }
   @Post("customer/password-reset/verify-otp")
   @HttpCode(HttpStatus.OK)
   @Throttle({ default: { ttl: 60_000, limit: 5 } })
   verifyCustomerPasswordResetOtp(@Body() input: VerifyCustomerOtpDto) {
-    return this.auth.verifyPasswordResetOtp(input.challengeToken, input.accessToken);
+    return this.auth.verifyPasswordResetOtp(
+      input.challengeToken,
+      input.accessToken,
+      input.code,
+    );
   }
   @Post("request-verification-otp")
   @HttpCode(HttpStatus.OK)
@@ -117,6 +132,48 @@ export class AuthController {
     @Body() input: ChangeVendorPasswordDto,
   ) {
     return this.auth.changeVendorPassword(user.id, input);
+  }
+  @Post("admin/forgot-password")
+  @HttpCode(HttpStatus.OK)
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  forgotAdminPassword(@Body() input: AdminForgotPasswordDto) {
+    return this.adminAccount.forgotPassword(input);
+  }
+  @Post("admin/change-password")
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  changeAdminPassword(
+    @CurrentUser() user: RequestUser,
+    @Body() input: ChangeAdminPasswordDto,
+  ) {
+    return this.adminAccount.changePassword(user.id, input);
+  }
+  @Post("admin/email-change")
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  requestAdminEmailChange(
+    @CurrentUser() user: RequestUser,
+    @Body() input: RequestAdminEmailChangeDto,
+  ) {
+    return this.adminAccount.requestEmailChange(user.id, input);
+  }
+  @Post("admin/email-change/confirm")
+  @HttpCode(HttpStatus.OK)
+  @ApiBearerAuth()
+  @Throttle({ default: { ttl: 60_000, limit: 5 } })
+  @UseGuards(JwtAuthGuard, RolesGuard)
+  @Roles(Role.ADMIN)
+  confirmAdminEmailChange(
+    @CurrentUser() user: RequestUser,
+    @Body() input: VerifyOtpDto,
+  ) {
+    return this.adminAccount.confirmEmailChange(user.id, input);
   }
   @Post("logout")
   @HttpCode(HttpStatus.NO_CONTENT)

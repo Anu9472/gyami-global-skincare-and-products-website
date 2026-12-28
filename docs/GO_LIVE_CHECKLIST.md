@@ -35,25 +35,20 @@ real customers arrive.
 | `ADMIN_EMAIL` / `ADMIN_PASSWORD` | The real admin login (password 12+ characters). Created once; never reset by later deploys. |
 | `CUSTOMER_EMAIL` / `CUSTOMER_PASSWORD` | The owner's own storefront login (password 12+ characters, a different email from the admin). Created once, already verified, so it works before MSG91 is connected. |
 | `STORE_PICKUP_PINCODE` | 6-digit pincode of the address Shiprocket collects from. Checkout needs it. See step 3. |
-| `DOCUMENT_STORAGE_S3_BUCKET` | Name of a **private** Cloudflare R2 bucket for complaint, return and review photos. |
-| `DOCUMENT_STORAGE_S3_ENDPOINT` | `https://<account-id>.r2.cloudflarestorage.com` (no bucket name at the end) |
-| `DOCUMENT_STORAGE_S3_ACCESS_KEY_ID` / `..._SECRET_ACCESS_KEY` | An R2 API token with **Object Read & Write** on that one bucket. |
 
 `render.yaml` already holds the website addresses (`CORS_ORIGINS`,
 `CUSTOMER_WEB_URL`); add a custom domain there later. Render generates
 `METRICS_AUTH_TOKEN`.
 
-Using AWS S3 instead of R2: change `DOCUMENT_STORAGE_S3_REGION` in
-`render.yaml` to the bucket's region (e.g. `ap-south-1`) and leave the endpoint
-blank. The IAM user needs object read/write plus `ListBucket`.
+Complaint, return and review photos are stored in the Postgres database, so no
+storage account is needed. They count towards its 1 GB free limit. To use a
+private bucket later, see `DOCUMENT_STORAGE_PROVIDER` in `docs/DEPLOYMENT.md`.
 
 Optional, added in Render → `gyami-global-api` → Environment:
 `STORE_BUSINESS_EMAIL`, `STORE_BUSINESS_MOBILE`, `STORE_GSTIN`.
 
 The API refuses to start in production if Redis, the 32-character metrics
-token, the S3 bucket and region, or HTTPS `CORS_ORIGINS` are missing. The
-health check (`/api/v1/health/ready`) also fails until the S3 bucket is
-reachable.
+token, or HTTPS `CORS_ORIGINS` are missing.
 
 On every start the API now also creates, if missing:
 
@@ -69,6 +64,25 @@ The shop therefore looks the same as the demo after the switch, and nobody can
 buy a product until the admin enters its stock. Category and
 hero-slide images are stored in the database, so redeploys don't lose them.
 
+### Trial data
+
+`STORE_TRIAL_DATA=true` in `render.yaml` adds 14 pretend orders (`TRIAL-1001`
+onwards) with payments, refunds, returns and 4 pretend customers. They never
+contact Shiprocket or Razorpay and do not change stock, but they do count in the
+dashboard, reports and exports. **Before launch, set it to `"false"`**: the next
+deploy removes all of them and leaves real orders alone.
+
+The same switch lets the checkout be shown before Shiprocket is connected:
+
+- `STORE_TRIAL_PICKUP_PINCODE` in `render.yaml` holds a **dummy** pickup pincode
+  (`443001`). It is used only while `STORE_PICKUP_PINCODE` is empty.
+- Delivery costs a flat ₹49 while the Shiprocket login is missing.
+
+Orders placed this way are ordinary orders with real stock, not `TRIAL-` ones,
+and removing the trial data does not remove them. To go live, set the warehouse
+pincode as `STORE_PICKUP_PINCODE` in Render, add the Shiprocket login, then set
+`STORE_TRIAL_DATA` to `"false"`.
+
 ## 3. Provider keys (Admin → System status → System configuration)
 
 These are saved encrypted in the database from the admin panel after the first
@@ -76,20 +90,27 @@ deploy (or as Render environment variables of the same name). The API starts
 without them, but the feature using each one fails until it is set. Checkout
 needs Shiprocket for its delivery charge, so **no order can be placed, not even
 cash on delivery, until Shiprocket is connected**. New customers cannot
-register until MSG91 is connected.
+register until Brevo (codes by email) or MSG91 (codes by SMS) is connected.
 
 | Keys | Where to get them | Needed for |
 | --- | --- | --- |
 | `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET` | Razorpay Dashboard → Account & Settings → API Keys (use Test mode keys first, then Live after KYC) | Online payment |
 | `RAZORPAY_WEBHOOK_SECRET` | Razorpay → Webhooks → add `https://gyami-global-api.onrender.com/api/v1/payments/webhook`, choose a secret, tick payment and refund events | Payment confirmation |
 | `SHIPROCKET_EMAIL`, `SHIPROCKET_PASSWORD` | Shiprocket → Settings → API → Configure → create an **API user** (separate from the main login) | Shipping labels, tracking |
-| `SHIPROCKET_WEBHOOK_SECRET` | Shiprocket → Settings → API → Webhooks: URL `https://gyami-global-api.onrender.com/api/v1/shipments/webhook/shiprocket`, security token = this secret (sent as `x-api-key`) | Tracking updates |
+| `SHIPROCKET_WEBHOOK_SECRET` | Shiprocket → Settings → API → Webhooks: URL `https://gyami-global-api.onrender.com/api/v1/shipments/webhook/courier` (Shiprocket refuses addresses that contain its own name), security token = this secret (sent as `x-api-key`) | Tracking updates |
 | `INTERAKT_API_KEY` | Interakt → Settings → Developer Setting → Secret Key. Templates listed in `docs/WHATSAPP_TEMPLATES.md` must be approved in Interakt. | WhatsApp order messages |
-| `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN` | MSG91 → OTP → Widget: create a widget; the Widget ID and token are under Client Side Integration; the Auth Key is under the account's Authkey page | Customer mobile OTP login |
+| `BREVO_API_KEY`, `BREVO_SENDER_EMAIL` | Brevo → SMTP & API → API Keys (starts with `xkeysib-`; an SMTP key does not work), and a sender verified under Senders | Admin password reset; customer sign-up and password-reset codes by email |
+| `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, `MSG91_WIDGET_TOKEN` (optional) | MSG91 → OTP → Widget: create a widget; the Widget ID and token are under Client Side Integration; the Auth Key is under the account's Authkey page | Customer codes by SMS instead of email. Once all three are set, SMS replaces email. |
 
-Shiprocket note: the API sends the store's pickup pincode as Shiprocket's
-`pickup_location`, so name the Shiprocket pickup address exactly the same as
-`STORE_PICKUP_PINCODE` (e.g. `110001`).
+Shiprocket note: the pincode of the active pickup address in Shiprocket must be
+the same as `STORE_PICKUP_PINCODE`. The address can have any name. Keep money in
+the Shiprocket wallet: booking a courier is refused without it.
+
+To ship an order: Admin → Orders → mark it packed → **Ship with Shiprocket**.
+This creates the Shiprocket order, books the courier and requests the pickup.
+Print the label in Shiprocket. Scans then move the order to shipped and
+delivered. Render's free plan sleeps when idle and can miss a scan, because
+Shiprocket does not send it again; correct the status by hand in that case.
 
 ## 4. Switch the websites from demo to live
 

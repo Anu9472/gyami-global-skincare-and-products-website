@@ -1,4 +1,4 @@
-import type { CustomerOtpChallenge, Msg91OtpConfiguration } from '../api/types';
+import type { Msg91OtpConfiguration } from '../api/types';
 
 type WidgetCallback = (data: unknown) => void;
 
@@ -84,24 +84,24 @@ async function initialize(config: Msg91OtpConfiguration): Promise<void> {
   await new Promise((resolve) => window.setTimeout(resolve, 100));
 }
 
-export function startMsg91Otp(challenge: CustomerOtpChallenge): Promise<string | undefined> {
-  const existing = sendPromises.get(challenge.challengeToken);
+export function startMsg91Otp(challengeToken: string, otp: Msg91OtpConfiguration): Promise<string | undefined> {
+  const existing = sendPromises.get(challengeToken);
   if (existing) return existing;
-  const operation = initialize(challenge.otp).then(() => new Promise<string | undefined>((resolve, reject) => {
+  const operation = initialize(otp).then(() => new Promise<string | undefined>((resolve, reject) => {
     if (!window.sendOtp) return reject(new Error('MSG91 send OTP method is unavailable.'));
     window.sendOtp(
-      challenge.otp.identifier,
+      otp.identifier,
       (data) => resolve(findValue(data, ['reqId', 'requestId', 'request_id'])),
       (error) => reject(new Error(errorMessage(error))),
     );
   }));
-  sendPromises.set(challenge.challengeToken, operation);
-  operation.catch(() => sendPromises.delete(challenge.challengeToken));
+  sendPromises.set(challengeToken, operation);
+  operation.catch(() => sendPromises.delete(challengeToken));
   return operation;
 }
 
-export async function resendMsg91Otp(challenge: CustomerOtpChallenge, requestId?: string): Promise<string | undefined> {
-  await initialize(challenge.otp);
+export async function resendMsg91Otp(otp: Msg91OtpConfiguration, requestId?: string): Promise<string | undefined> {
+  await initialize(otp);
   return new Promise((resolve, reject) => {
     if (!window.retryOtp) return reject(new Error('MSG91 resend OTP method is unavailable.'));
     window.retryOtp(
@@ -113,8 +113,8 @@ export async function resendMsg91Otp(challenge: CustomerOtpChallenge, requestId?
   });
 }
 
-export async function verifyMsg91Otp(challenge: CustomerOtpChallenge, code: string, requestId?: string): Promise<string> {
-  await initialize(challenge.otp);
+export async function verifyMsg91Otp(otp: Msg91OtpConfiguration, code: string, requestId?: string): Promise<string> {
+  await initialize(otp);
   return new Promise((resolve, reject) => {
     if (!window.verifyOtp) return reject(new Error('MSG91 verify OTP method is unavailable.'));
     window.verifyOtp(

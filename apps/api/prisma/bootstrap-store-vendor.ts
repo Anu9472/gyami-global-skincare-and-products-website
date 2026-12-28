@@ -1,4 +1,4 @@
-import { PrismaClient, Role, UserStatus, VendorStatus } from "@prisma/client";
+import { Prisma, PrismaClient, ProductType, Role, UserStatus, VendorStatus } from "@prisma/client";
 import { hash } from "bcryptjs";
 import { randomBytes } from "node:crypto";
 
@@ -14,6 +14,9 @@ import { randomBytes } from "node:crypto";
 //   nobody can sign in to the vendor panel with it.
 // - Optional: STORE_BUSINESS_NAME, STORE_BUSINESS_EMAIL, STORE_BUSINESS_MOBILE,
 //   STORE_PICKUP_PINCODE (Shiprocket pickup pincode), STORE_GSTIN.
+// - While STORE_TRIAL_DATA=true, STORE_TRIAL_PICKUP_PINCODE stands in for a
+//   missing STORE_PICKUP_PINCODE so checkout can be shown. The real pincode
+//   always wins, and ending the trial removes the stand-in.
 
 const prisma = new PrismaClient();
 
@@ -35,18 +38,22 @@ async function bootstrapStoreVendor() {
     await ensureStoreVendor();
   }
   await ensureStarterCategories();
+  await ensureCommissionRules();
 }
 
 async function ensureStoreVendor() {
+  const realPincode = optional("STORE_PICKUP_PINCODE");
+  const trialPincode = optional("STORE_TRIAL_PICKUP_PINCODE");
+  const trial = optional("STORE_TRIAL_DATA") === "true";
   const details = {
     businessName: optional("STORE_BUSINESS_NAME") ?? "GYAMI Global",
     businessEmail: optional("STORE_BUSINESS_EMAIL"),
     businessMobile: optional("STORE_BUSINESS_MOBILE"),
-    pickupPincode: optional("STORE_PICKUP_PINCODE"),
+    pickupPincode: realPincode ?? (trial ? trialPincode : undefined),
     gstin: optional("STORE_GSTIN"),
   };
   if (details.pickupPincode && !/^[1-9]\d{5}$/.test(details.pickupPincode)) {
-    throw new Error("STORE_PICKUP_PINCODE must be a 6-digit Indian pincode");
+    throw new Error("The store pickup pincode must be a 6-digit Indian pincode");
   }
 
   const storeUser = await prisma.user.findUnique({
@@ -55,9 +62,13 @@ async function ensureStoreVendor() {
   });
   if (storeUser?.vendor) {
     // Keep the store's own record in step with any details set later.
-    const updates = Object.fromEntries(
+    const updates: Prisma.VendorUpdateInput = Object.fromEntries(
       Object.entries(details).filter(([, value]) => value !== undefined),
     );
+    // Without a real pincode, checkout must stop once the trial is over.
+    if (!details.pickupPincode && storeUser.vendor.pickupPincode === trialPincode) {
+      updates.pickupPincode = null;
+    }
     await prisma.vendor.update({ where: { id: storeUser.vendor.id }, data: updates });
     return;
   }
@@ -106,6 +117,22 @@ async function ensureStarterCategories() {
     skipDuplicates: true,
   });
   console.log("Created the starter categories Skincare and Home Care.");
+}
+
+/**
+ * Orders are refused without a commission rule for the product type. The store
+ * sells its own products, so nothing is deducted until a rule is added.
+ */
+async function ensureCommissionRules() {
+  if ((await prisma.commissionRule.count()) > 0) return;
+  await prisma.commissionRule.createMany({
+    data: Object.values(ProductType).map((productType) => ({
+      productType,
+      percentage: 0,
+      effectiveFrom: new Date(),
+    })),
+  });
+  console.log("Created 0% commission rules for the store's own products.");
 }
 
 bootstrapStoreVendor()

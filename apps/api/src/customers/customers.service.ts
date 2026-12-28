@@ -8,7 +8,7 @@ export class CustomersService {
     const profile = await this.prisma.customerProfile.findUnique({
       where: { userId },
       include: {
-        user: { select: { email: true, mobile: true, mobileVerifiedAt: true, createdAt: true } },
+        user: { select: { email: true, mobile: true, emailVerifiedAt: true, mobileVerifiedAt: true, createdAt: true } },
       },
     });
     if (!profile) throw new NotFoundException("Customer profile not found");
@@ -17,6 +17,7 @@ export class CustomersService {
       name: `${profile.firstName} ${profile.lastName}`.trim(),
       email: profile.user.email,
       mobile: profile.user.mobile,
+      emailVerified: Boolean(profile.user.emailVerifiedAt),
       mobileVerified: Boolean(profile.user.mobileVerifiedAt),
       role: "CUSTOMER",
       createdAt: profile.user.createdAt,
@@ -26,7 +27,7 @@ export class CustomersService {
   async update(userId: string, input: UpdateCustomerDto) {
     const current = await this.prisma.customerProfile.findUnique({
       where: { userId },
-      include: { user: { select: { mobile: true } } },
+      include: { user: { select: { email: true, mobile: true } } },
     });
     if (!current) throw new NotFoundException("Customer profile not found");
     const names = input.name?.trim().split(/\s+/);
@@ -34,12 +35,16 @@ export class CustomersService {
     const mobileChanged =
       input.mobile !== undefined &&
       normalizedMobile(input.mobile) !== normalizedMobile(current.user.mobile);
+    const emailChanged =
+      input.email !== undefined &&
+      input.email.toLowerCase() !== current.user.email;
     await this.prisma.$transaction([
       this.prisma.user.update({
         where: { id: userId },
         data: {
           email: input.email?.toLowerCase(),
           mobile: input.mobile,
+          ...(emailChanged ? { emailVerifiedAt: null } : {}),
           ...(mobileChanged ? { mobileVerifiedAt: null } : {}),
         },
       }),

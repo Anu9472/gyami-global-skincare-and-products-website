@@ -28,11 +28,11 @@ export function useCategories() {
 }
 
 export function useProducts(query: ProductQuery) {
-  return useQuery({ queryKey: catalogueKeys.products(query), queryFn: () => marketplaceApi.getProducts(query), placeholderData: keepPreviousData, staleTime: 5 * 60 * 1000 });
+  return useQuery({ queryKey: catalogueKeys.products(query), queryFn: () => marketplaceApi.getProducts(query), placeholderData: keepPreviousData, staleTime: 60 * 1000 });
 }
 
 export function useProduct(idOrSlug: string) {
-  return useQuery({ queryKey: catalogueKeys.product(idOrSlug), queryFn: () => marketplaceApi.getProduct(idOrSlug), enabled: Boolean(idOrSlug), staleTime: 5 * 60 * 1000 });
+  return useQuery({ queryKey: catalogueKeys.product(idOrSlug), queryFn: () => marketplaceApi.getProduct(idOrSlug), enabled: Boolean(idOrSlug), staleTime: 60 * 1000 });
 }
 
 export function useProductReviews(productId: string) {

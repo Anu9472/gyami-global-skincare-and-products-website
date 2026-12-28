@@ -38,6 +38,7 @@ import {
   requestPathForLog,
 } from "../src/common/request-logging.middleware";
 import { validateEnvironment } from "../src/config/environment";
+import { FieldEncryptionService } from "../src/common/field-encryption.service";
 import type { PrismaService } from "../src/database/prisma.service";
 import { PrivateObjectStorageService } from "../src/storage/private-object-storage.service";
 import { hasExpectedFileSignature } from "../src/storage/file-signature";
@@ -389,7 +390,7 @@ describe("platform security rules", () => {
         return value;
       },
     } as unknown as ConfigService;
-    const storage = new PrivateObjectStorageService(config);
+    const storage = new PrivateObjectStorageService(config, {} as PrismaService, {} as FieldEncryptionService);
     const reviews = new ReviewsService(
       {} as PrismaService,
       config,
@@ -458,14 +459,13 @@ describe("platform security rules", () => {
     );
   });
 
-  it("normalizes vendor product photos to a fixed square WebP card ratio", async () => {
+  it.each([
+    ["tall bottle", 1500, 2000, 1200, 1600],
+    ["wide", 1600, 800, 1200, 600],
+    ["small square", 500, 500, 500, 500],
+  ])("keeps the whole %s product photo when optimizing it", async (_shape, width, height, outWidth, outHeight) => {
     const source = await sharp({
-      create: {
-        width: 1400,
-        height: 600,
-        channels: 3,
-        background: { r: 193, g: 117, b: 42 },
-      },
+      create: { width, height, channels: 3, background: "#6b7d3f" },
     })
       .png()
       .toBuffer();
@@ -477,13 +477,13 @@ describe("platform security rules", () => {
       buffer: source,
       size: source.length,
       mimetype: "image/png",
-      originalname: "wide-millet-mix.png",
+      originalname: "product.png",
     } as Express.Multer.File);
     const metadata = await sharp(optimized.bytes).metadata();
 
     expect(optimized.mimeType).toBe("image/webp");
-    expect(metadata.width).toBe(900);
-    expect(metadata.height).toBe(900);
+    expect(metadata.width).toBe(outWidth);
+    expect(metadata.height).toBe(outHeight);
   });
 
   it("makes deduplicated in-app notifications safe to repeat", async () => {
@@ -1406,7 +1406,7 @@ describe("platform security rules", () => {
         if (!value) throw new Error(`Missing ${key}`);
         return value;
       },
-    } as unknown as ConfigService);
+    } as unknown as ConfigService, {} as PrismaService, {} as FieldEncryptionService);
     const send = vi.fn().mockResolvedValue(undefined);
     (storage as unknown as { s3: { send: typeof send } }).s3 = { send };
 
@@ -1433,7 +1433,7 @@ describe("platform security rules", () => {
         CORS_ORIGINS: "https://marketplace.example",
         DOCUMENT_STORAGE_PROVIDER: "local",
       }),
-    ).toThrow("Production requires S3-compatible private document storage");
+    ).toThrow("Production requires s3 or database private document storage");
   });
 
   it("rejects simulated delivery and unsupported provider names in production", () => {
@@ -1498,7 +1498,7 @@ describe("platform security rules", () => {
         return value;
       },
     } as unknown as ConfigService;
-    const storage = new PrivateObjectStorageService(config);
+    const storage = new PrivateObjectStorageService(config, {} as PrismaService, {} as FieldEncryptionService);
     try {
       await storage.put("vendors/vendor-1/pan.pdf", Buffer.from("document"), "application/pdf");
       await expect(storage.get("vendors/vendor-1/pan.pdf")).resolves.toEqual(
@@ -1841,6 +1841,13 @@ describe("approval gates", () => {
     expect(findMany).toHaveBeenCalledWith(
       expect.objectContaining({
         where: expect.objectContaining({ category: { slug: "millets" } }),
+      }),
+    );
+
+    await service.publicList({ page: 1, limit: 20, sort: "POPULAR" });
+    expect(findMany).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        orderBy: [{ orderItems: { _count: "desc" } }, { createdAt: "desc" }, { id: "desc" }],
       }),
     );
 

@@ -1,4 +1,4 @@
-import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { MutationCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
@@ -15,7 +15,10 @@ window.addEventListener("vite:preloadError", (event) => {
   sessionStorage.setItem(key, String(Date.now()));
   window.location.reload();
 });
-const client = new QueryClient({
+const client: QueryClient = new QueryClient({
+  // One change often shows on several pages: receiving a return adds a refund.
+  // After any change, every page loads fresh data when it is next opened.
+  mutationCache: new MutationCache({ onSuccess: () => void client.invalidateQueries() }),
   defaultOptions: { queries: { retry: 1, staleTime: 15000 } },
 });
 const routerBase =

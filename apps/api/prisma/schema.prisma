@@ -224,6 +224,7 @@ enum NotificationStatus {
 enum VerificationOtpPurpose {
   ACCOUNT_VERIFICATION
   PASSWORD_RESET
+  ADMIN_EMAIL_CHANGE
 }
 
 model User {
@@ -258,6 +259,7 @@ model VerificationOtp {
   userId     String    @db.Uuid
   codeHash   String
   purpose    VerificationOtpPurpose @default(ACCOUNT_VERIFICATION)
+  newEmail   String?
   expiresAt  DateTime
   attempts   Int       @default(0)
   consumedAt DateTime?
@@ -1004,4 +1006,13 @@ model ProviderEvent {
   @@index([processedAt, failureReason])
   @@index([processedAt, processingAt])
   @@index([createdAt])
+}
+
+/// Private uploads (complaint, return, review and KYC files) when
+/// DOCUMENT_STORAGE_PROVIDER=database. data is AES-256-GCM encrypted by the API.
+model PrivateObject {
+  key         String   @id
+  contentType String
+  data        Bytes
+  createdAt   DateTime @default(now())
 }

@@ -118,6 +118,7 @@ export interface Customer {
   email?: string;
   mobile?: string;
   role: "CUSTOMER";
+  emailVerified?: boolean;
   mobileVerified?: boolean;
 }
 
@@ -148,6 +149,11 @@ export interface Msg91OtpConfiguration {
   identifier: string;
 }
 
+export type CustomerOtpDelivery = Msg91OtpConfiguration | { provider: 'EMAIL' };
+
+/** The emailed code itself, or the token MSG91 returns for an SMS code. */
+export type CustomerOtpProof = { code: string } | { accessToken: string };
+
 export interface CustomerOtpChallenge {
   verificationRequired: true;
   challengeToken: string;
@@ -155,7 +161,7 @@ export interface CustomerOtpChallenge {
   message: string;
   expiresInMinutes: number;
   resendAfterSeconds: number;
-  otp: Msg91OtpConfiguration;
+  otp: CustomerOtpDelivery;
   verified?: boolean;
 }
 
@@ -183,7 +189,8 @@ export interface PasswordResetRequestResult {
   challengeToken: string;
   maskedDestination: string;
   resendAfterSeconds: number;
-  otp?: Msg91OtpConfiguration;
+  expiresInMinutes?: number;
+  otp?: CustomerOtpDelivery;
   developmentResetUrl?: string;
 }
 
@@ -519,8 +526,8 @@ export interface MarketplaceApi {
   forgotPassword(emailOrMobile: string): Promise<PasswordResetRequestResult>;
   resetPassword(input: ResetPasswordInput): Promise<void>;
   resendCustomerOtp(challengeToken: string): Promise<CustomerOtpChallenge>;
-  verifyCustomerOtp(challengeToken: string, accessToken: string): Promise<AuthSession>;
-  verifyPasswordResetOtp(challengeToken: string, accessToken: string): Promise<PasswordResetOtpResult>;
+  verifyCustomerOtp(challengeToken: string, proof: CustomerOtpProof): Promise<AuthSession>;
+  verifyPasswordResetOtp(challengeToken: string, proof: CustomerOtpProof): Promise<PasswordResetOtpResult>;
   requestVerificationOtp(): Promise<VerificationOtpResult>;
   verifyOtp(code: string): Promise<VerificationOtpResult>;
   getCart(): Promise<Cart>;

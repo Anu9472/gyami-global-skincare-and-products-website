@@ -2,6 +2,14 @@ import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "VITE_");
+  // Vercel previews of a branch often have no API settings, and the app stops at
+  // "Loading" without them. Show the demo data there; production is unaffected.
+  if (
+    process.env.VERCEL_ENV === "preview" &&
+    !env.VITE_API_MODE &&
+    !env.VITE_API_BASE_URL
+  )
+    process.env.VITE_API_MODE = "mock";
   return {
     base: mode === "production" ? "/admin/" : "/",
     plugins: [react()],

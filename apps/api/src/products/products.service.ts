@@ -7,6 +7,7 @@ import {
 import { Prisma, ProductStatus, ReviewStatus, Role, VendorStatus } from "@prisma/client";
 import { randomBytes, randomUUID } from "node:crypto";
 import { PrismaService } from "../database/prisma.service";
+import { NOT_TRIAL_REVIEW } from "../common/trial-orders";
 import { VendorsService } from "../vendors/vendors.service";
 import type {
   AdminUpdateProductDto,
@@ -168,14 +169,19 @@ export class ProductsService {
         ? { inventory: { is: { quantity: { gt: 0 } } } }
         : {}),
     };
-    const orderBy: Prisma.ProductOrderByWithRelationInput =
+    // Ties go to the newest product, and id keeps pages from overlapping.
+    const newest: Prisma.ProductOrderByWithRelationInput[] = [
+      { createdAt: "desc" },
+      { id: "desc" },
+    ];
+    const orderBy: Prisma.ProductOrderByWithRelationInput[] =
       query.sort === "PRICE_ASC"
-        ? { price: "asc" }
+        ? [{ price: "asc" }, ...newest]
         : query.sort === "PRICE_DESC"
-          ? { price: "desc" }
+          ? [{ price: "desc" }, ...newest]
           : query.sort === "POPULAR"
-            ? { orderItems: { _count: "desc" } }
-            : { createdAt: "desc" };
+            ? [{ orderItems: { _count: "desc" } }, ...newest]
+            : newest;
     const [items, total] = await this.prisma.$transaction([
       this.prisma.product.findMany({
         where,
@@ -663,6 +669,7 @@ export class ProductsService {
         where: {
           productId: { in: productIds },
           status: ReviewStatus.PUBLISHED,
+          ...NOT_TRIAL_REVIEW,
         },
         _avg: { rating: true },
         _count: { rating: true },
@@ -670,6 +677,7 @@ export class ProductsService {
       this.prisma.review.findMany({
         where: {
           status: ReviewStatus.PUBLISHED,
+          ...NOT_TRIAL_REVIEW,
           product: {
             vendorId: { in: vendorIds },
             status: ProductStatus.APPROVED,

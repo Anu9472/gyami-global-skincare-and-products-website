@@ -289,6 +289,7 @@ describe("shipment provider event ordering", () => {
             vendor: { pickupPincode: "411001" },
             masterOrder: {
               paymentMethod: "COD",
+              customer: { user: { email: "customer@example.test" } },
               deliveryAddressSnapshot: {
                 recipientName: "Customer",
                 mobile: "9876543210",

@@ -6,7 +6,7 @@ import { ProductGrid } from '../components/product/ProductGrid';
 import { EmptyState, ErrorState, LoadingState } from '../components/ui/AsyncState';
 import { useCategories, useProducts } from '../features/catalogue/hooks';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 12;
 
 export function ProductsPage() {
   const [params, setParams] = useSearchParams();
@@ -46,7 +46,7 @@ export function ProductsPage() {
       <div className="catalogue-layout">
         <aside className={`filters-panel ${filtersOpen ? 'is-open' : ''}`} aria-label="Product filters">
           <div className="filters-mobile-head"><strong><SlidersHorizontal size={18} /> Filters</strong><button className="icon-button" type="button" aria-label="Close filters" onClick={() => setFiltersOpen(false)}><X /></button></div>
-          <div className="filter-group"><h2>Category</h2><label><input type="radio" name="category" checked={!query.category} onChange={() => update('category')} /> All categories</label>{categories.data?.map((category) => <label key={category.id}><input type="radio" name="category" checked={query.category === category.id} onChange={() => update('category', category.id)} /> {category.name}</label>)}</div>
+          <div className="filter-group"><h2>Category</h2><label><input type="radio" name="category" checked={!query.category} onChange={() => update('category')} /> All categories</label>{categories.data?.map((category) => <label key={category.id}><input type="radio" name="category" checked={query.category === category.id || query.category === category.slug} onChange={() => update('category', category.slug)} /> {category.name}</label>)}</div>
           <div className="filter-group"><p className="catalogue-note">Launch pricing is now available for the 100 ml facewash collection and the complete trio combo.</p></div>
           <button className="text-button" type="button" onClick={clearFilters}>Clear all filters</button>
         </aside>

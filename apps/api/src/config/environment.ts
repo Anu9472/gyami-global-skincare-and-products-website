@@ -64,12 +64,12 @@ export function validateEnvironment(input: Environment): Environment {
   if (input.THROTTLE_REDIS_URL && !isRedisUrl(input.THROTTLE_REDIS_URL)) {
     throw new Error("THROTTLE_REDIS_URL must be a redis or rediss URL");
   }
-  if (documentStorageProvider !== "local" && documentStorageProvider !== "s3") {
-    throw new Error("DOCUMENT_STORAGE_PROVIDER must be local or s3");
+  if (!["local", "s3", "database"].includes(documentStorageProvider)) {
+    throw new Error("DOCUMENT_STORAGE_PROVIDER must be local, s3 or database");
   }
-  if (environment === "production" && documentStorageProvider !== "s3") {
+  if (environment === "production" && documentStorageProvider === "local") {
     throw new Error(
-      "Production requires S3-compatible private document storage",
+      "Production requires s3 or database private document storage",
     );
   }
   if (
@@ -181,6 +181,11 @@ export function validateEnvironment(input: Environment): Environment {
       (environment === "production"
         ? `${customerWebUrl.replace(/\/$/, "")}/vendor`
         : "http://localhost:5174"),
+    ADMIN_WEB_URL:
+      input.ADMIN_WEB_URL ||
+      (environment === "production"
+        ? `${customerWebUrl.replace(/\/$/, "")}/admin`
+        : "http://localhost:5175"),
     SHIPPING_PROVIDER: shippingProvider,
     WHATSAPP_PROVIDER: whatsappProvider,
     SMS_PROVIDER: smsProvider,

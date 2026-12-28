@@ -5,6 +5,7 @@ import {
   Prisma,
   RefundStatus,
 } from "@prisma/client";
+import { isTrialOrder } from "../common/trial-orders";
 
 export async function completeRefundFinancials(
   tx: Prisma.TransactionClient,
@@ -24,7 +25,8 @@ export async function completeRefundFinancials(
       ...(providerReference ? { providerReference } : {}),
     },
   });
-  if (refund.vendorOrder) {
+  // Trial refunds stay out of the ledger, whose balance real entries build on.
+  if (refund.vendorOrder && !isTrialOrder(refund.vendorOrder.vendorOrderNumber)) {
     const last = await tx.vendorLedger.findFirst({
       where: { vendorId: refund.vendorOrder.vendorId },
       orderBy: { createdAt: "desc" },

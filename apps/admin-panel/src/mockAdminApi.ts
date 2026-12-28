@@ -69,7 +69,8 @@ const orderRow = (
   number: string, offset: number, status: string, method: string, total: number, items: number, shipment?: Row,
 ): Row => ({
   id: number, orderNumber: number, status, paymentMethod: method, payableTotal: String(total), placedAt: day(offset),
-  vendorOrders: [{ id: `${number}-A`, vendorOrderNumber: `${number}-A`, status, orderTotal: String(total), vendor: { businessName: "GYAMI Global" }, items: Array.from({ length: items }, (_, i) => ({ id: i })), shipment }],
+  deliveryAddressSnapshot: { recipientName: "Priya Sharma (TEST)", mobile: "9000000001", line1: "12 Test Street", city: "Pune", state: "Maharashtra", pincode: "411001" },
+  vendorOrders: [{ id: `${number}-A`, vendorOrderNumber: `${number}-A`, status, orderTotal: String(total), vendor: { businessName: "GYAMI Global" }, items: Array.from({ length: items }, (_, i) => ({ id: `${number}-${i}`, productName: String(products[i]?.name), quantity: 1, lineTotal: String(products[i]?.price), status })), shipment }],
 });
 const orders: Row[] = [
   orderRow("TEST-ORD-1006", 0, "CONFIRMED", "PREPAID", 398, 2),
@@ -81,10 +82,10 @@ const orders: Row[] = [
 ];
 
 const payments: Row[] = [
-  { id: "test-pay-1", providerOrderId: "order_TEST1004", method: "PREPAID", amount: "549", status: "PAID", createdAt: day(5) },
-  { id: "test-pay-2", providerOrderId: "order_TEST1003", method: "PREPAID", amount: "239", status: "PAID", createdAt: day(10) },
-  { id: "test-pay-3", providerOrderId: "order_TEST1001", method: "PREPAID", amount: "547", status: "PAID", createdAt: day(32) },
-  { id: "test-pay-4", providerOrderId: "—", method: "COD", amount: "637", status: "COD_PENDING", createdAt: day(2) },
+  { id: "test-pay-1", masterOrder: { orderNumber: "TEST-ORD-1004" }, providerOrderId: "order_TEST1004", method: "PREPAID", amount: "549", status: "PAID", createdAt: day(5) },
+  { id: "test-pay-2", masterOrder: { orderNumber: "TEST-ORD-1003" }, providerOrderId: "order_TEST1003", method: "PREPAID", amount: "239", status: "PAID", createdAt: day(10) },
+  { id: "test-pay-3", masterOrder: { orderNumber: "TEST-ORD-1001" }, providerOrderId: "order_TEST1001", method: "PREPAID", amount: "547", status: "PAID", createdAt: day(32) },
+  { id: "test-pay-4", masterOrder: { orderNumber: "TEST-ORD-1005" }, providerOrderId: "—", method: "COD", amount: "637", status: "COD_PENDING", createdAt: day(2) },
 ];
 const shipments: Row[] = [
   { id: "test-ship-1004", provider: "TEST Courier", awb: "TESTAWB1004", status: "IN_TRANSIT", estimatedDelivery: day(-2), createdAt: day(4) },
@@ -92,12 +93,12 @@ const shipments: Row[] = [
   { id: "test-ship-1001", provider: "TEST Courier", awb: "TESTAWB1001", status: "DELIVERED", estimatedDelivery: day(29), createdAt: day(31) },
 ];
 const refunds: Row[] = [
-  { id: "test-ref-1", method: "ORIGINAL_PAYMENT", amount: "199", reason: "TEST: damaged packaging", status: "PENDING", createdAt: day(6) },
-  { id: "test-ref-2", method: "BANK_TRANSFER", amount: "277", reason: "TEST: cancelled COD order", status: "COMPLETED", createdAt: day(18) },
+  { id: "test-ref-1", masterOrder: { orderNumber: "TEST-ORD-1003" }, method: "ORIGINAL_PAYMENT", amount: "199", reason: "TEST: damaged packaging", status: "PENDING", createdAt: day(6) },
+  { id: "test-ref-2", masterOrder: { orderNumber: "TEST-ORD-1002" }, method: "BANK_TRANSFER", amount: "277", reason: "TEST: cancelled COD order", status: "COMPLETED", createdAt: day(18) },
 ];
 const returns: Row[] = [
-  { id: "test-ret-1", reason: "TEST: packaging was damaged", resolution: "REFUND", status: "PICKUP_SCHEDULED", requestedAt: day(6) },
-  { id: "test-ret-2", reason: "TEST: wrong item received", resolution: "REPLACEMENT", status: "REQUESTED", requestedAt: day(1) },
+  { id: "test-ret-1", orderItem: { productName: "Charcoal Facewash", vendorOrder: { vendorOrderNumber: "TEST-ORD-1003-A" } }, reason: "TEST: packaging was damaged", resolution: "REFUND", status: "PICKUP_SCHEDULED", requestedAt: day(6) },
+  { id: "test-ret-2", orderItem: { productName: "Vitamin C Facewash", vendorOrder: { vendorOrderNumber: "TEST-ORD-1001-A" } }, reason: "TEST: wrong item received", resolution: "REPLACEMENT", status: "REQUESTED", requestedAt: day(1) },
 ];
 const replacements: Row[] = [
   { id: "test-rep-1", reason: "TEST: wrong item received", status: "REQUESTED", trackingReference: "—", createdAt: day(1) },
@@ -129,7 +130,7 @@ const auditLogs: Row[] = [
 const heroSlides: Row[] = [
   { id: "test-hero-1", eyebrow: "DEEP-CLEANSING RITUAL", title: "A clean reset for busy, urban skin.", description: "Activated charcoal, neem and aloe vera.", ctaLabel: "Explore Charcoal", ctaHref: "/products/charcoal-facewash", imageUrl: `${MEDIA}/gyami-charcoal-hero-poster.jpg`, imageAlt: "Charcoal facewash", isActive: true, sortOrder: 1 },
 ];
-const integrationSettings: Row[] = ["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91"].map((provider) => ({
+const integrationSettings: Row[] = ["RAZORPAY", "SHIPROCKET", "INTERAKT", "MSG91", "BREVO"].map((provider) => ({
   key: `${provider}_API_KEY`, provider, label: `${provider[0]}${provider.slice(1).toLowerCase()} API key`, secret: true, required: true,
   configured: false, source: "NONE", maskedValue: null, updatedAt: null,
 }));
@@ -153,6 +154,9 @@ function find(rows: Row[], id: string | undefined): Row {
 const sum = (rows: Row[], field: string) =>
   rows.reduce((total, row) => total + Number(row[field] ?? 0), 0);
 
+const DEMO_EMAIL_CODE = "123456";
+let pendingDemoEmail = "";
+
 /** Answers an admin API request from the in-memory TEST data. */
 export function mockAdminRequest(path: string, method: string, body: unknown): unknown {
   const route = path.split("?")[0] ?? path;
@@ -164,6 +168,31 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
     if (id !== DEMO_ADMIN_CREDENTIALS.email || input.password !== DEMO_ADMIN_CREDENTIALS.password)
       throw new Error(`Demo mode: sign in with ${DEMO_ADMIN_CREDENTIALS.email} and the password shown.`);
     return { accessToken: "demo-admin-access", refreshToken: "demo-admin-refresh", user: { id: "demo-admin", email: DEMO_ADMIN_CREDENTIALS.email, role: "ADMIN" } };
+  }
+  if (route === "/auth/admin/forgot-password")
+    return {
+      message: "If this email belongs to an administrator, a reset link has been sent.",
+      ...(typeof input.email === "string" && input.email.trim().toLowerCase() === DEMO_ADMIN_CREDENTIALS.email
+        ? { developmentResetUrl: "/reset-password?token=demo" }
+        : {}),
+    };
+  if (route === "/auth/reset-password") {
+    DEMO_ADMIN_CREDENTIALS.password = String(input.password);
+    return {};
+  }
+  if (route === "/auth/admin/change-password" || route === "/auth/admin/email-change") {
+    if (input.currentPassword !== DEMO_ADMIN_CREDENTIALS.password) throw new Error("Current password is incorrect");
+    if (route === "/auth/admin/change-password") {
+      DEMO_ADMIN_CREDENTIALS.password = String(input.newPassword);
+      return { message: "Password changed. Please sign in again." };
+    }
+    pendingDemoEmail = String(input.newEmail).trim().toLowerCase();
+    return { message: `We sent a 6-digit code to ${pendingDemoEmail}.`, developmentCode: DEMO_EMAIL_CODE };
+  }
+  if (route === "/auth/admin/email-change/confirm") {
+    if (input.code !== DEMO_EMAIL_CODE) throw new Error("Verification code is invalid or expired");
+    DEMO_ADMIN_CREDENTIALS.email = pendingDemoEmail;
+    return { message: "Email changed. Use it the next time you sign in.", email: pendingDemoEmail };
   }
   if (route === "/auth/logout" || route === "/auth/refresh") return {};
 
@@ -205,6 +234,7 @@ export function mockAdminRequest(path: string, method: string, body: unknown): u
   }
 
   // Changes are applied to the in-memory TEST data only.
+  if (parts[0] === "shipments" && parts[2] === "vendor-orders") return bookCourier(parts[3] ?? "");
   if (parts[1] === "vendor-orders" && parts[3] === "status") return fulfil(parts[2] ?? "", input);
   if (route === "/admin/products" && method === "POST") return saveProduct(undefined, input);
   if (parts[1] === "products" && parts[2] && method === "PATCH") return saveProduct(find(products, parts[2]), input);
@@ -261,6 +291,17 @@ function saveProduct(existing: Row | undefined, input: Row): Row {
 }
 
 /** Demo stand-in for PATCH /admin/vendor-orders/:id/status. */
+function bookCourier(id: string): Row {
+  const vendorOrder = orders.flatMap((row) => row.vendorOrders as Row[]).find((row) => row.id === id);
+  if (!vendorOrder) throw new Error("Order not found");
+  const shipment = { id: `demo-ship-${id}`, provider: "SHIPROCKET", awb: `TESTAWB-${id}`, status: "READY_TO_SHIP", createdAt: new Date().toISOString() };
+  if (!vendorOrder.shipment) {
+    vendorOrder.shipment = shipment;
+    shipments.unshift(shipment);
+  }
+  return { ...(vendorOrder.shipment as Row), pickupRequested: true };
+}
+
 function fulfil(id: string, input: Row): Row {
   const order = orders.find((row) => (row.vendorOrders as Row[]).some((vendorOrder) => vendorOrder.id === id));
   const vendorOrder = (order?.vendorOrders as Row[] | undefined)?.find((row) => row.id === id);
@@ -269,6 +310,8 @@ function fulfil(id: string, input: Row): Row {
   if (status === "SHIPPED") {
     if (typeof input.awb !== "string" || !input.awb.trim()) throw new Error("Enter the courier tracking number to mark the order shipped");
     vendorOrder.shipment = { id: `demo-ship-${id}`, provider: input.courier ?? "MANUAL", awb: input.awb, trackingUrl: input.trackingUrl, status: "IN_TRANSIT", createdAt: new Date().toISOString() };
+    const booked = shipments.findIndex((row) => row.id === `demo-ship-${id}`);
+    if (booked >= 0) shipments.splice(booked, 1);
     shipments.unshift(vendorOrder.shipment as Row);
   } else if (status === "DELIVERED" && vendorOrder.shipment) (vendorOrder.shipment as Row).status = "DELIVERED";
   vendorOrder.status = status;

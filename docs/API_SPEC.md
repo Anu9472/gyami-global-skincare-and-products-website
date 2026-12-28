@@ -40,6 +40,14 @@ POST /api/v1/auth/forgot-password
 
 POST /api/v1/auth/reset-password
 
+POST /api/v1/auth/admin/forgot-password
+
+POST /api/v1/auth/admin/change-password
+
+POST /api/v1/auth/admin/email-change
+
+POST /api/v1/auth/admin/email-change/confirm
+
 ---
 
 # 3. CUSTOMER
@@ -187,7 +195,9 @@ POST /api/v1/shipments/vendor-orders/:id
 
 GET /api/v1/shipments/:id/tracking
 
-POST /api/v1/shipments/webhook/shiprocket
+POST /api/v1/shipments/admin/vendor-orders/:id (admin: books the courier and pickup for a packed order; safe to repeat)
+
+POST /api/v1/shipments/webhook/courier (also answers on webhook/shiprocket, which Shiprocket itself refuses)
 
 Shiprocket webhooks require the configured webhook secret. Verified events use
 the same atomic processing lease before shipment, order, and settlement state
@@ -409,11 +419,12 @@ DELETE /api/v1/admin/integration-settings/:key
 
 The GET response contains only configured/source state and masked hints. It never
 returns plaintext or encrypted credential values. PATCH accepts only the approved
-Razorpay, Shiprocket, Interakt and MSG91 keys. MSG91 requires
+Razorpay, Shiprocket, Interakt, MSG91 and Brevo keys. MSG91 requires
 `MSG91_AUTH_KEY`, `MSG91_WIDGET_ID`, and `MSG91_WIDGET_TOKEN`. Customer registration,
-login verification, resend, and password-reset OTP use the default MSG91 OTP Widget;
-the server validates the widget's one-time access token before changing authentication
-state. `MSG91_OTP_TEMPLATE_ID` remains optional only for legacy server-generated SMS.
+login verification, resend, and password-reset OTP use the default MSG91 OTP Widget
+when all three are set (`otp.provider` is `MSG91_WIDGET`; send its one-time
+`accessToken` to the verify endpoints). Otherwise Brevo emails a 6-digit code
+(`otp.provider` is `EMAIL`; send it as `code`). `MSG91_OTP_TEMPLATE_ID` remains optional only for legacy server-generated SMS.
 Stored values are encrypted at rest and
 all changes are recorded in AuditLog without credential contents. Environment
 variables remain fallback values when no database override exists.
